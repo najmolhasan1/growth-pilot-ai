@@ -365,11 +365,11 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
         />
       )}
       <aside className={cn(
-        "fixed inset-y-0 left-0 z-50 bg-card border-r border-border transition-all duration-300 ease-in-out lg:translate-x-0 flex flex-col overflow-hidden w-[280px]",
+        "fixed inset-y-0 left-0 z-50 bg-card border-r border-border transition-all duration-300 ease-in-out lg:translate-x-0 flex flex-col overflow-hidden lg:overflow-visible w-[280px]",
         isCollapsed ? "lg:w-[80px]" : "lg:w-[260px]",
         isOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
       )}>
-        <div className="flex flex-col h-full overflow-hidden">
+        <div className="flex flex-col h-full overflow-hidden lg:overflow-visible">
           {/* Logo container (fixed top) */}
           <div className={cn(
             "p-5 sm:p-6 flex items-center select-none",
@@ -623,7 +623,7 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
             {/* Popover Menu inside footer container */}
             {profileMenuOpen && (
               <div className={cn(
-                "z-50 bg-popover border border-border rounded-2xl p-3 shadow-2xl flex flex-col gap-1.5",
+                "z-[60] bg-popover text-popover-foreground border border-border rounded-2xl p-3 shadow-2xl ring-1 ring-black/5 dark:ring-white/10 flex flex-col gap-1.5",
                 isCollapsed 
                   ? "absolute bottom-4 left-[90px] w-64" 
                   : "absolute bottom-full left-4 right-4 mb-2"
@@ -646,7 +646,7 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
                   <ChevronRight size={16} className="text-muted-foreground/60" />
                 </div>
 
-                <hr className="border-white/5 my-1" />
+                <hr className="border-border my-1" />
 
                 {/* Menu Items */}
                 <button
@@ -655,7 +655,7 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
                     setProfileMenuOpen(false);
                     setPricingOpen(true);
                   }}
-                  className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors cursor-pointer text-left w-full border-none bg-transparent"
+                  className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer text-left w-full border-none bg-transparent"
                 >
                   <Sparkles size={16} className="text-muted-foreground/80" />
                   <span className="font-semibold text-[13px]">Upgrade plan</span>
@@ -664,13 +664,13 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
                 <button
                   type="button"
                   onClick={toggleTheme}
-                  className="flex items-center justify-between px-3 py-2 rounded-xl text-sm text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors cursor-pointer text-left w-full border-none bg-transparent"
+                  className="flex items-center justify-between px-3 py-2 rounded-xl text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer text-left w-full border-none bg-transparent"
                 >
                   <div className="flex items-center gap-3">
                     <Palette size={16} className="text-muted-foreground/80" />
                     <span className="font-semibold text-[13px]">Personalization</span>
                   </div>
-                  <span className="text-[10px] bg-white/5 border border-white/5 px-2 py-0.5 rounded font-bold uppercase tracking-wider text-muted-foreground/80">
+                  <span className="text-[10px] bg-muted border border-border px-2 py-0.5 rounded font-bold uppercase tracking-wider text-foreground/80">
                     {theme === 'dark' ? 'Dark' : 'Light'}
                   </span>
                 </button>
@@ -681,7 +681,7 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
                     setProfileMenuOpen(false);
                     router.push('/dashboard/settings');
                   }}
-                  className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors cursor-pointer text-left w-full border-none bg-transparent"
+                  className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer text-left w-full border-none bg-transparent"
                 >
                   <User size={16} className="text-muted-foreground/80" />
                   <span className="font-semibold text-[13px]">Profile</span>
@@ -693,7 +693,7 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
                     setProfileMenuOpen(false);
                     router.push('/dashboard/settings');
                   }}
-                  className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors cursor-pointer text-left w-full border-none bg-transparent"
+                  className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer text-left w-full border-none bg-transparent"
                 >
                   <Settings size={16} className="text-muted-foreground/80" />
                   <span className="font-semibold text-[13px]">Settings</span>
@@ -706,19 +706,19 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
                       setProfileMenuOpen(false);
                       router.push('/dashboard/admin');
                     }}
-                    className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors cursor-pointer text-left w-full border-none bg-transparent"
+                    className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-500/10 transition-colors cursor-pointer text-left w-full border-none bg-transparent"
                   >
-                    <ShieldCheck size={16} className="text-red-400/80" />
+                    <ShieldCheck size={16} className="text-red-500 dark:text-red-400/80" />
                     <span className="font-semibold text-[13px]">Admin Panel</span>
                   </button>
                 )}
 
-                <hr className="border-white/5 my-1" />
+                <hr className="border-border my-1" />
 
                 <button
                   type="button"
                   onClick={() => alert('Help center is coming soon!')}
-                  className="flex items-center justify-between px-3 py-2 rounded-xl text-sm text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors cursor-pointer text-left w-full border-none bg-transparent"
+                  className="flex items-center justify-between px-3 py-2 rounded-xl text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer text-left w-full border-none bg-transparent"
                 >
                   <div className="flex items-center gap-3">
                     <HelpCircle size={16} className="text-muted-foreground/80" />
@@ -730,9 +730,9 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
                 <button
                   type="button"
                   onClick={logout}
-                  className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors cursor-pointer text-left w-full border-none bg-transparent"
+                  className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-500/10 transition-colors cursor-pointer text-left w-full border-none bg-transparent"
                 >
-                  <LogOut size={16} className="text-red-400/80" />
+                  <LogOut size={16} className="text-red-500 dark:text-red-400/80" />
                   <span className="font-semibold text-[13px]">Log out</span>
                 </button>
               </div>
