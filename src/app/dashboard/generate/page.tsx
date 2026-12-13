@@ -300,16 +300,16 @@ function GenerateContent() {
               const selected = selectedMode === writingMode.id;
               return (
                 <button key={writingMode.id} onClick={() => chooseMode(writingMode.id)}
-                  className={`relative text-left p-5 rounded-2xl border transition-all ${selected ? `bg-gradient-to-br ${visual.color} bg-opacity-10 ${visual.border} border bg-white/5` : 'border-white/10 bg-white/[0.03] hover:border-white/20 hover:bg-white/5'}`}>
-                  <span className="absolute top-3 right-3 text-[9px] bg-white/10 text-white/55 px-2 py-0.5 rounded-full font-bold">
+                  className={`relative text-left p-5 rounded-2xl border transition-all cursor-pointer ${selected ? `${visual.border} bg-orange-50/70 dark:bg-white/[0.06] ring-1 ring-[#FF5533]/25 shadow-md` : 'border-border dark:border-white/10 bg-card dark:bg-white/[0.03] hover:border-[#FF5533]/30 dark:hover:border-white/20 hover:bg-muted/50 dark:hover:bg-white/5'}`}>
+                  <span className="absolute top-3 right-3 text-[9px] bg-muted dark:bg-white/10 text-muted-foreground dark:text-white/55 px-2 py-0.5 rounded-full font-bold border border-border dark:border-transparent">
                     {writingMode.publicCheckCount}
                   </span>
                   {selected && <CheckCircle2 size={14} className="absolute bottom-3 right-3 text-[#FF5533]" />}
-                  <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${visual.color} flex items-center justify-center mb-3`}>
+                  <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${visual.color} flex items-center justify-center mb-3 shadow-sm`}>
                     <Icon size={18} className="text-white" />
                   </div>
-                  <p className="font-bold text-sm">{writingMode.name}</p>
-                  <p className="text-[11px] text-white/40 mt-1">{writingMode.tagline}</p>
+                  <p className="font-bold text-sm text-foreground">{writingMode.name}</p>
+                  <p className="text-[11px] text-muted-foreground mt-1">{writingMode.tagline}</p>
                 </button>
               );
             })}

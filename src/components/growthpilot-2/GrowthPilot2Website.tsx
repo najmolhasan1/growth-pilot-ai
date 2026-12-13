@@ -606,7 +606,7 @@ export default function GrowthPilot2Website() {
   const tagSnippet = `<!-- GrowthPilot 2.0 PilotTag -->\n<script src="${typeof window !== 'undefined' ? window.location.origin : 'https://growthpilot.ai'}/pilot-tag.js" data-site-id="${siteId}" async></script>`;
 
   return (
-    <div className="min-h-screen bg-[#070708] text-white flex flex-col lg:flex-row font-sans selection:bg-[#D4F54C] selection:text-black">
+    <div className="gp2-dark-surface min-h-screen bg-[#070708] text-white flex flex-col lg:flex-row font-sans selection:bg-[#D4F54C] selection:text-black">
       
       {/* ======================================================== */}
       {/* 1. LEFT SIDEBAR (EXACT MARKOPOLO DESIGN SYSTEM)         */}

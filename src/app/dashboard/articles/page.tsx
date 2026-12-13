@@ -153,22 +153,22 @@ export default function MyArticles() {
   );
 
   return (
-    <div className="min-h-screen p-4 sm:p-6 lg:p-8 bg-[#030303]">
+    <div className="min-h-screen p-4 sm:p-6 lg:p-8 bg-background text-foreground">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 sm:mb-10">
         <div>
-          <h1 className="text-2xl font-black flex items-center gap-3 text-white">
+          <h1 className="text-2xl font-black flex items-center gap-3 text-foreground">
             <FileText className="text-[#FF5533]" /> Article Library
           </h1>
-          <p className="text-sm text-white/40 mt-1">Access all your generated SEO reports and content drafts.</p>
+          <p className="text-sm text-muted-foreground mt-1">Access all your generated SEO reports and content drafts.</p>
         </div>
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <div className="relative flex-1 sm:flex-none">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-white/20" size={16} />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
             <input 
               type="text" placeholder="Search reports..." value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-white/5 border border-white/10 rounded-xl py-2.5 px-10 text-sm text-white w-full sm:w-64 focus:outline-none focus:border-[#FF5533]/60 focus:ring-1 focus:ring-[#FF5533]/20 transition-all"
+              className="bg-card border border-border rounded-xl py-2.5 px-10 text-sm text-foreground w-full sm:w-64 focus:outline-none focus:border-[#FF5533]/60 focus:ring-1 focus:ring-[#FF5533]/20 transition-all"
             />
           </div>
           <Link href="/dashboard/generate" className="p-2.5 bg-gradient-to-r from-[#FF473A] via-[#FF622E] to-[#FF8526] text-white rounded-xl hover:from-[#FF5547] hover:to-[#FF9036] transition-all shadow-lg shadow-[#FF5533]/25 shrink-0">
@@ -180,14 +180,14 @@ export default function MyArticles() {
       {loading ? (
         <div className="flex flex-col items-center justify-center py-32">
            <RefreshCw className="text-[#FF5533] animate-spin mb-4" size={32} />
-           <p className="text-white/20 font-bold uppercase tracking-widest text-xs">Loading Library...</p>
+           <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs">Loading Library...</p>
         </div>
       ) : filteredArticles.length > 0 ? (
-        <div className="bg-white/[0.02] border border-white/5 rounded-2xl overflow-hidden shadow-2xl">
+        <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm dark:shadow-2xl">
           <div className="overflow-x-auto custom-scrollbar">
             <table className="w-full min-w-[640px] text-left border-collapse">
             <thead>
-              <tr className="bg-white/5 text-[10px] font-black text-white/30 uppercase tracking-widest">
+              <tr className="bg-muted/60 dark:bg-white/5 text-[10px] font-black text-muted-foreground uppercase tracking-widest border-b border-border">
                 <th className="px-6 py-4">Article / Report</th>
                 <th className="px-6 py-4">Focus Keyword</th>
                 <th className="px-6 py-4">Generation Date</th>
@@ -195,32 +195,32 @@ export default function MyArticles() {
                 <th className="px-6 py-4">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-border">
               {filteredArticles.map((article) => (
-                <tr key={article.id} className="hover:bg-white/[0.01] transition-all group">
+                <tr key={article.id} className="hover:bg-muted/30 dark:hover:bg-white/[0.01] transition-all group">
                   <td className="px-6 py-5">
-                    <button onClick={() => handleViewReport(article.id)} className="flex flex-col text-left group-hover:opacity-80 transition-all">
-                      <span className="text-sm font-bold text-white group-hover:text-[#FF7A45] transition-colors line-clamp-1">{article.title}</span>
-                      <span className="text-[10px] text-white/20 mt-1 uppercase tracking-tighter">Click to open full report</span>
+                    <button onClick={() => handleViewReport(article.id)} className="flex flex-col text-left group-hover:opacity-90 transition-all cursor-pointer">
+                      <span className="text-sm font-bold text-foreground group-hover:text-[#FF5533] dark:group-hover:text-[#FF7A45] transition-colors line-clamp-1">{article.title}</span>
+                      <span className="text-[10px] text-muted-foreground mt-1 uppercase tracking-tighter">Click to open full report</span>
                     </button>
                   </td>
                   <td className="px-6 py-5">
-                    <span className="text-xs font-medium text-white/60 bg-white/5 px-2 py-1 rounded-lg border border-white/5">{article.keyword}</span>
+                    <span className="text-xs font-medium text-foreground/80 bg-muted px-2.5 py-1 rounded-lg border border-border">{article.keyword}</span>
                   </td>
-                  <td className="px-6 py-5 text-xs text-white/40">{article.date}</td>
-                  <td className="px-6 py-5 text-xs text-white/60 font-mono">{article.wordCount} words</td>
+                  <td className="px-6 py-5 text-xs text-muted-foreground">{article.date}</td>
+                  <td className="px-6 py-5 text-xs text-foreground/80 font-mono">{article.wordCount} words</td>
                   <td className="px-6 py-5">
                     <div className="flex items-center gap-2">
                       <button 
                         onClick={() => handleViewReport(article.id)}
-                        className="p-2.5 bg-white/5 border border-white/10 rounded-xl text-white/40 hover:text-white hover:bg-[#FF5533] hover:border-[#FF5533] transition-all shadow-sm"
+                        className="p-2.5 bg-muted border border-border rounded-xl text-muted-foreground hover:text-white hover:bg-[#FF5533] hover:border-[#FF5533] transition-all shadow-xs cursor-pointer"
                         title="Open Full Report"
                       >
                         <ArrowUpRight size={18} />
                       </button>
                       <button 
                         onClick={() => handleDelete(article.id)}
-                        className="p-2.5 text-white/20 hover:text-red-400 hover:bg-red-500/10 rounded-xl transition-all"
+                        className="p-2.5 text-muted-foreground/60 hover:text-red-500 hover:bg-red-500/10 rounded-xl transition-all cursor-pointer"
                         title="Delete"
                       >
                         <Trash2 size={18} />
@@ -234,11 +234,11 @@ export default function MyArticles() {
           </div>
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center py-32 bg-white/[0.02] rounded-[2.5rem] border border-dashed border-white/10 text-center">
-          <FileText size={48} className="text-white/10 mb-6" />
-          <h3 className="text-lg font-bold text-white/60">No articles in your library</h3>
-          <p className="text-sm text-white/20 mt-2 mb-8 max-w-xs mx-auto">Generate your first AI-powered SEO article to see it here.</p>
-          <Link href="/dashboard/generate" className="px-8 py-3 bg-gradient-to-r from-[#FF473A] via-[#FF622E] to-[#FF8526] text-white rounded-xl font-bold hover:from-[#FF5547] hover:to-[#FF9036] transition-all shadow-xl shadow-[#FF5533]/25">
+        <div className="flex flex-col items-center justify-center py-32 bg-card rounded-[2.5rem] border border-dashed border-border text-center">
+          <FileText size={48} className="text-muted-foreground/30 mb-6" />
+          <h3 className="text-lg font-bold text-foreground">No articles in your library</h3>
+          <p className="text-sm text-muted-foreground mt-2 mb-8 max-w-xs mx-auto">Generate your first AI-powered SEO article to see it here.</p>
+          <Link href="/dashboard/generate" className="px-8 py-3 bg-gradient-to-r from-[#FF473A] via-[#FF622E] to-[#FF8526] text-white rounded-xl font-bold hover:from-[#FF5547] hover:to-[#FF9036] transition-all shadow-lg shadow-[#FF5533]/25">
             Start Generating
           </Link>
         </div>

@@ -1593,7 +1593,7 @@ export function SmsExecutionStudio({ primaryOutput }: { primaryOutput: string })
             <Smartphone size={13} className="text-emerald-400" /> Customer Phone Mockup
           </span>
 
-          <div className="w-[280px] rounded-[36px] border-4 border-slate-700 bg-[#0d0d0f] p-3 shadow-2xl space-y-3">
+          <div className="gp-force-dark w-[280px] rounded-[36px] border-4 border-slate-700 bg-[#0d0d0f] p-3 shadow-2xl space-y-3">
             {/* Phone speaker & camera */}
             <div className="mx-auto w-20 h-4 rounded-full bg-slate-800 flex items-center justify-center">
               <div className="w-2.5 h-2.5 rounded-full bg-slate-900 mr-2" />

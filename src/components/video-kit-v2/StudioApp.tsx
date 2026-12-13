@@ -188,7 +188,7 @@ export default function App() {
     <div id="application-layout" className="min-h-screen bg-slate-50 text-slate-900">
       <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-5 p-4 font-sans sm:p-5 xl:p-6">
         <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-          <div className="relative isolate overflow-hidden bg-slate-950 px-5 py-5 text-white sm:px-6 lg:px-7">
+          <div className="gp-force-dark relative isolate overflow-hidden bg-slate-950 px-5 py-5 text-white sm:px-6 lg:px-7">
             <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top_left,rgba(37,99,235,0.45),transparent_34%),linear-gradient(135deg,#020617,#0f172a_55%,#172554)]" />
             <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
               <div className="min-w-0">

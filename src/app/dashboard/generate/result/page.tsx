@@ -354,8 +354,8 @@ export default function ResultPage() {
         </div>
         <div className="flex items-center gap-2 sm:gap-3 flex-wrap sm:flex-nowrap">
           <button onClick={handlePublish} disabled={publishing || publishStatus === 'success'}
-            className={`flex-1 sm:flex-none justify-center flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs font-black transition-all ${
-              publishStatus === 'success' ? 'bg-emerald-500 text-white' : 'bg-white text-black hover:bg-[#FF5533] hover:text-white'
+            className={`flex-1 sm:flex-none justify-center flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+              publishStatus === 'success' ? 'bg-emerald-500 text-white' : 'bg-zinc-900 text-white dark:bg-white dark:text-black hover:bg-[#FF5533] dark:hover:bg-[#FF5533] hover:text-white dark:hover:text-white'
             }`}>
             {publishing ? <RefreshCw size={13} className="animate-spin" /> : publishStatus === 'success' ? <CheckCircle2 size={13} /> : <Globe size={13} />}
             {publishing ? 'Publishing...' : publishStatus === 'success' ? 'Published as Draft' : 'Publish to WordPress'}

@@ -197,7 +197,7 @@ export default function TrendTracker() {
           <button 
             onClick={fetchTrends}
             disabled={loading}
-            className="w-full sm:w-auto justify-center px-5 sm:px-6 py-2.5 sm:py-3 bg-white text-black rounded-xl font-bold text-xs tracking-tight flex items-center gap-2 transition-all shadow-xl hover:scale-102 active:scale-98 disabled:opacity-50"
+            className="w-full sm:w-auto justify-center px-5 sm:px-6 py-2.5 sm:py-3 bg-zinc-900 text-white dark:bg-white dark:text-black rounded-xl font-bold text-xs tracking-tight flex items-center gap-2 transition-all shadow-xl hover:scale-102 active:scale-98 disabled:opacity-50 cursor-pointer"
           >
             <RefreshCw size={14} className={`${loading ? 'animate-spin' : ''}`} />
             <span>{loading ? 'Analyzing...' : 'Refresh Strategy'}</span>

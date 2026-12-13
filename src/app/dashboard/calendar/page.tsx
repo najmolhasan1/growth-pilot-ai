@@ -117,7 +117,7 @@ export default function ContentCalendar() {
           <button className="flex-1 sm:flex-none justify-center px-4 sm:px-5 py-2.5 bg-orange-500/10 border border-orange-500/30 text-[#FF5533] rounded-xl text-xs font-black flex items-center gap-2 hover:bg-[#FF5533] hover:text-white transition-all">
             <Brain size={14} /> AI Auto-Schedule
           </button>
-          <button className="flex-1 sm:flex-none justify-center px-4 sm:px-5 py-2.5 bg-white text-black rounded-xl text-xs font-black flex items-center gap-2 hover:bg-[#FF5533] hover:text-white transition-all shadow-xl shadow-white/5">
+          <button className="flex-1 sm:flex-none justify-center px-4 sm:px-5 py-2.5 bg-zinc-900 text-white dark:bg-white dark:text-black rounded-xl text-xs font-black flex items-center gap-2 hover:bg-[#FF5533] dark:hover:bg-[#FF5533] hover:text-white dark:hover:text-white transition-all shadow-md cursor-pointer">
             <Plus size={14} /> Plan New Post
           </button>
         </div>

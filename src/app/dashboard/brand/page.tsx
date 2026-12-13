@@ -688,7 +688,7 @@ export default function BrandBrainPage() {
         {/* SECTION 2: IDEAL CUSTOMER PROFILE (ICP) */}
         {activeTab === 'icp' && (
           <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-violet-950/30 to-purple-950/20 border border-violet-500/20 p-5 rounded-2xl">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-violet-50 to-purple-50 dark:from-violet-950/30 dark:to-purple-950/20 border border-violet-500/20 p-5 rounded-2xl">
               <div>
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-violet-400 block mb-1">
                   Target Audience Blueprint
@@ -803,7 +803,7 @@ export default function BrandBrainPage() {
         {/* SECTION 3: GO-TO-MARKET (GTM) STRATEGY */}
         {activeTab === 'gtm' && (
           <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-emerald-950/30 to-teal-950/20 border border-emerald-500/20 p-5 rounded-2xl">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/30 dark:to-teal-950/20 border border-emerald-500/20 p-5 rounded-2xl">
               <div>
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400 block mb-1">
                   Growth & Customer Acquisition Engine

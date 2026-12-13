@@ -341,7 +341,7 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
   return (
     <>
       {/* Mobile Sticky Header Bar */}
-      <header className="lg:hidden sticky top-0 z-30 w-full bg-[#0d0d0f]/95 dark:bg-[#0d0d0f]/95 backdrop-blur-md border-b border-border px-4 py-2.5 flex items-center justify-between">
+      <header className="lg:hidden sticky top-0 z-30 w-full bg-card/95 backdrop-blur-md border-b border-border px-4 py-2.5 flex items-center justify-between">
         <BrandLogo href="/dashboard" imgClassName="h-7 w-auto" />
         <div className="flex items-center gap-2">
           <ThemeToggle />
@@ -361,7 +361,7 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
           type="button"
           aria-label="Close navigation overlay"
           onClick={() => setIsOpen(false)}
-          className="fixed inset-0 z-40 bg-black/70 backdrop-blur-xs lg:hidden cursor-pointer"
+          className="fixed inset-0 z-40 bg-black/50 dark:bg-black/70 backdrop-blur-xs lg:hidden cursor-pointer"
         />
       )}
       <aside className={cn(
@@ -373,17 +373,22 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
           {/* Logo container (fixed top) */}
           <div className={cn(
             "p-5 sm:p-6 flex items-center select-none",
-            isCollapsed ? "lg:flex-col lg:gap-4 lg:px-2 lg:justify-center" : "justify-between gap-3"
+            isCollapsed ? "lg:flex-col lg:gap-3 lg:px-2 lg:justify-center" : "justify-between gap-2"
           )}>
             <BrandLogo href="/dashboard" collapsed={isCollapsed} imgClassName="h-8 w-auto" />
-            <button
-              type="button"
-              onClick={() => setIsCollapsed(!isCollapsed)}
-              className="hidden lg:flex items-center justify-center p-1.5 rounded-lg border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition-all cursor-pointer"
-              title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-            >
-              {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-            </button>
+            <div className={cn("flex items-center gap-1.5", isCollapsed && "lg:flex-col")}>
+              <div className="hidden lg:block">
+                <ThemeToggle />
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCollapsed(!isCollapsed)}
+                className="hidden lg:flex items-center justify-center p-1.5 rounded-lg border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+                title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+              >
+                {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+              </button>
+            </div>
             <button
               type="button"
               onClick={() => setIsOpen(false)}
@@ -470,9 +475,12 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
                             <span className="font-medium text-[13px]">{item.label}</span>
                             {item.tag && (
                               <span className={cn(
-                                "ml-auto text-[10px] px-1.5 py-0.5 rounded font-bold",
-                                item.tag === 'New' ? "bg-emerald-500/20 text-emerald-400" :
-                                "bg-orange-500/20 text-orange-400"
+                                "ml-auto text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0",
+                                isActive
+                                  ? "bg-black/20 text-white"
+                                  : item.tag === 'New'
+                                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400"
+                                  : "bg-orange-50 text-orange-700 dark:bg-orange-500/20 dark:text-orange-400"
                               )}>
                                 {item.tag}
                               </span>
@@ -506,7 +514,10 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
                   Website Analyzer
                 </span>
                 <span className={cn(
-                  "ml-auto text-[10px] px-1.5 py-0.5 rounded font-bold bg-emerald-500/20 text-emerald-400",
+                  "ml-auto text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0",
+                  pathname === "/dashboard/website-analyzer"
+                    ? "bg-black/20 text-white"
+                    : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400",
                   isCollapsed ? "lg:hidden" : "block"
                 )}>
                   New
@@ -540,18 +551,20 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
                     >
                       <item.icon size={18} />
                       <span className={cn(
-                        "font-medium text-[13px]",
+                        "font-medium text-[13px] truncate",
                         isCollapsed ? "lg:hidden" : "block"
                       )}>
                         {item.label}
                       </span>
                       {item.tag && (
                         <span className={cn(
-                          "ml-auto text-[10px] px-1.5 py-0.5 rounded font-bold",
+                          "ml-auto text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0",
                           isCollapsed ? "lg:hidden" : "block",
-                          item.tag === 'New' ? "bg-emerald-500/20 text-emerald-400" : 
-                          item.tag === 'Core' ? "bg-orange-500/20 text-[#FF5533]" :
-                          "bg-orange-500/20 text-orange-400"
+                          isActive
+                            ? "bg-black/20 text-white"
+                            : item.tag === 'New'
+                            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400"
+                            : "bg-orange-50 text-orange-700 dark:bg-orange-500/20 dark:text-orange-400"
                         )}>
                           {item.tag}
                         </span>
@@ -576,9 +589,9 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
                   onClick={() => setIsOpen(false)}
                   title={isCollapsed ? "Admin Panel" : undefined}
                   className={cn(
-                    "flex items-center rounded-lg transition-all group relative border border-red-500/10 bg-red-500/5 hover:bg-red-500/10",
+                    "flex items-center rounded-lg transition-all group relative border border-red-500/15 bg-red-500/5 hover:bg-red-500/10",
                     isCollapsed ? "lg:justify-center lg:h-10 lg:w-10 lg:mx-auto" : "gap-3 px-3 py-2.5",
-                    pathname === "/dashboard/admin" ? "bg-red-600 text-white border-red-600 shadow-lg shadow-red-600/25" : "text-red-400 hover:text-red-300"
+                    pathname === "/dashboard/admin" ? "bg-red-600 text-white border-red-600 shadow-lg shadow-red-600/25" : "text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
                   )}
                 >
                   <ShieldCheck size={18} className="shrink-0" />
@@ -610,13 +623,13 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
             {/* Popover Menu inside footer container */}
             {profileMenuOpen && (
               <div className={cn(
-                "z-50 bg-[#0d111d] border border-white/10 rounded-2xl p-3 shadow-2xl flex flex-col gap-1.5",
+                "z-50 bg-popover border border-border rounded-2xl p-3 shadow-2xl flex flex-col gap-1.5",
                 isCollapsed 
                   ? "absolute bottom-4 left-[90px] w-64" 
                   : "absolute bottom-full left-4 right-4 mb-2"
               )}>
                 {/* Header (Info) */}
-                <div className="flex items-center justify-between p-2 rounded-xl hover:bg-white/5 transition-colors cursor-pointer">
+                <div className="flex items-center justify-between p-2 rounded-xl hover:bg-muted transition-colors cursor-pointer">
                   <div className="flex items-center gap-3 min-w-0">
                     {avatarUrl ? (
                       <img src={avatarUrl} alt="Avatar" className="w-9 h-9 shrink-0 rounded-full object-cover shadow-sm select-none" />
@@ -777,12 +790,12 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
             className="absolute inset-0 cursor-default bg-transparent border-none outline-none"
           />
           
-          <div className="bg-[#0d0d0f]/95 border border-white/10 rounded-3xl p-5 sm:p-8 max-w-4xl w-full relative z-[110] shadow-2xl flex flex-col gap-6 max-h-[90vh] overflow-y-auto custom-scrollbar text-left">
+          <div className="bg-card border border-border rounded-3xl p-5 sm:p-8 max-w-4xl w-full relative z-[110] shadow-2xl flex flex-col gap-6 max-h-[90vh] overflow-y-auto custom-scrollbar text-left">
             {paymentStage === 'plan_select' && (
               <button
                 type="button"
                 onClick={() => setPricingOpen(false)}
-                className="absolute right-6 top-6 rounded-lg border border-white/10 hover:bg-white/5 p-2 text-white/60 hover:text-white transition-colors cursor-pointer"
+                className="absolute right-6 top-6 rounded-lg border border-border hover:bg-muted p-2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
               >
                 <X size={16} />
               </button>
@@ -1119,7 +1132,7 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
                     {paymentMethod === 'card' && (
                       <form onSubmit={handlePay} className="space-y-4">
                         {/* Glassmorphic Card Preview */}
-                        <div className="relative h-44 w-full bg-gradient-to-br from-neutral-900 via-stone-900 to-neutral-950 border border-white/10 rounded-2xl p-5 overflow-hidden flex flex-col justify-between shadow-2xl">
+                        <div className="gp-force-dark relative h-44 w-full bg-gradient-to-br from-neutral-900 via-stone-900 to-neutral-950 border border-white/10 rounded-2xl p-5 overflow-hidden flex flex-col justify-between shadow-2xl">
                           {/* Shine overlays */}
                           <div className="absolute inset-0 bg-gradient-to-tr from-white/0 via-white/5 to-white/0 pointer-events-none" />
                           <div className="absolute -right-16 -top-16 h-36 w-36 rounded-full bg-primary/20 blur-2xl" />

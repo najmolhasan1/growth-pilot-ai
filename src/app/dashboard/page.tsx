@@ -281,15 +281,15 @@ export default function DashboardPage() {
   }, [activeCategory, searchQuery]);
 
   return (
-    <div className="min-h-screen bg-[#030303] text-white">
+    <div className="min-h-screen bg-background text-foreground">
       {/* Main Container */}
       <div className="space-y-8 sm:space-y-10 p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto">
         
         {/* Banner Section */}
-        <section className="relative rounded-3xl sm:rounded-[2.5rem] border border-white/10 bg-black min-h-[300px] sm:min-h-[340px] flex flex-col items-center justify-center text-center p-5 sm:p-8 lg:p-12 shadow-2xl">
+        <section className="relative rounded-3xl sm:rounded-[2.5rem] border border-border dark:border-white/10 bg-gradient-to-br from-white via-orange-50/70 to-amber-50/40 dark:bg-black dark:from-black dark:via-black dark:to-black min-h-[300px] sm:min-h-[340px] flex flex-col items-center justify-center text-center p-5 sm:p-8 lg:p-12 shadow-xl shadow-zinc-200/60 dark:shadow-2xl">
           {/* Background image & glows wrapper */}
           <div className="absolute inset-0 z-0 rounded-3xl sm:rounded-[2.5rem] overflow-hidden pointer-events-none">
-            <div className="absolute inset-0 opacity-40">
+            <div className="absolute inset-0 opacity-15 dark:opacity-40">
               <Image
                 src="/images/banner_collage.png"
                 alt="Workspace banner graphic collage"
@@ -299,31 +299,31 @@ export default function DashboardPage() {
               />
             </div>
             {/* Ambient Glows */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-white/95 via-white/75 to-white/40 dark:from-black dark:via-black/60 dark:to-transparent" />
             <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[300px] w-[500px] rounded-full bg-[#FF5533]/15 blur-[100px]" />
           </div>
 
           {/* Banner Content Layer */}
           <div className="relative z-20 max-w-3xl space-y-5 sm:space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 sm:px-4 py-1.5 text-[10px] font-black uppercase tracking-widest text-[#FF5533] dark:text-[#FF7A45]">
-              <Sparkles size={12} className="animate-pulse text-[#FF6A3D]" /> Welcome back, {userName}!
+            <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 sm:px-4 py-1.5 text-[10px] font-black uppercase tracking-widest text-[#d93818] dark:text-[#FF7A45]">
+              <Sparkles size={12} className="animate-pulse text-[#FF5533] dark:text-[#FF6A3D]" /> Welcome back, {userName}!
             </div>
             
-            <h1 className="text-2xl font-black leading-tight sm:text-4xl lg:text-5xl tracking-tight text-white">
+            <h1 className="text-2xl font-black leading-tight sm:text-4xl lg:text-5xl tracking-tight text-zinc-900 dark:text-white">
               Pick the right tools for your{' '}
               <span className="bg-gradient-to-r from-[#FF4D42] via-[#FF6A3D] to-[#FF8A00] bg-clip-text text-transparent">
                 next project
               </span>
             </h1>
             
-            <p className="max-w-2xl mx-auto text-xs sm:text-sm leading-relaxed text-white/70">
+            <p className="max-w-2xl mx-auto text-xs sm:text-sm leading-relaxed text-zinc-600 dark:text-white/70">
               Access the complete SEO planner, daily trend tracker, and growth workspaces. Jump into any workflow immediately.
             </p>
 
             {/* Premium Autocomplete Search Bar Component */}
             <div ref={suggestionsRef} className="relative max-w-xl mx-auto mt-4 w-full">
-              <div className="flex items-center gap-3 rounded-full border border-white/15 bg-[#0d0d0f]/90 p-1.5 shadow-2xl backdrop-blur-md focus-within:border-[#FF5533]/50 focus-within:ring-2 focus-within:ring-[#FF5533]/15 transition-all">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/50">
+              <div className="flex items-center gap-3 rounded-full border border-zinc-200 dark:border-white/15 bg-white/95 dark:bg-[#0d0d0f]/90 p-1.5 shadow-lg shadow-zinc-200/60 dark:shadow-2xl backdrop-blur-md focus-within:border-[#FF5533]/50 focus-within:ring-2 focus-within:ring-[#FF5533]/15 transition-all">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-white/5 text-zinc-500 dark:text-white/50">
                   <Command size={15} />
                 </div>
                 <input
@@ -335,11 +335,11 @@ export default function DashboardPage() {
                     setSearchQuery(e.target.value);
                     setShowSuggestions(true);
                   }}
-                  className="min-w-0 flex-1 bg-transparent px-2 text-sm outline-none placeholder:text-white/35 text-white"
+                  className="min-w-0 flex-1 bg-transparent px-2 text-sm outline-none placeholder:text-zinc-400 dark:placeholder:text-white/35 text-zinc-900 dark:text-white"
                 />
                 <button 
                   onClick={() => setShowSuggestions(current => !current)}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/60 hover:bg-white/10 transition-colors cursor-pointer"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-white/5 text-zinc-600 dark:text-white/60 hover:bg-zinc-200 dark:hover:bg-white/10 transition-colors cursor-pointer"
                 >
                   <Search size={15} />
                 </button>
@@ -347,11 +347,11 @@ export default function DashboardPage() {
 
               {/* Suggestions Overlay Dropdown */}
               {showSuggestions && (
-                <div className="absolute left-0 right-0 top-full mt-2 z-50 rounded-2xl border border-white/10 bg-[#0d0d0f]/95 p-3 shadow-2xl backdrop-blur-xl text-left max-h-[320px] overflow-y-auto custom-scrollbar">
-                  <p className="mb-2 px-3.5 text-[9px] font-black uppercase tracking-widest text-white/30">Suggestions</p>
+                <div className="absolute left-0 right-0 top-full mt-2 z-50 rounded-2xl border border-border dark:border-white/10 bg-popover dark:bg-[#0d0d0f]/95 p-3 shadow-2xl backdrop-blur-xl text-left max-h-[320px] overflow-y-auto custom-scrollbar">
+                  <p className="mb-2 px-3.5 text-[9px] font-black uppercase tracking-widest text-muted-foreground">Suggestions</p>
                   
                   {suggestedTools.length === 0 ? (
-                    <p className="px-3.5 py-4 text-xs text-white/40">No tools found matching &quot;{searchQuery}&quot;</p>
+                    <p className="px-3.5 py-4 text-xs text-muted-foreground">No tools found matching &quot;{searchQuery}&quot;</p>
                   ) : (
                     <div className="space-y-1">
                       {suggestedTools.map(tool => {
@@ -363,16 +363,16 @@ export default function DashboardPage() {
                               router.push(tool.href);
                               setShowSuggestions(false);
                             }}
-                            className="flex w-full items-center gap-3.5 rounded-xl px-3.5 py-2.5 text-left hover:bg-white/5 transition-all group cursor-pointer"
+                            className="flex w-full items-center gap-3.5 rounded-xl px-3.5 py-2.5 text-left hover:bg-muted dark:hover:bg-white/5 transition-all group cursor-pointer"
                           >
                             <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${tool.bg} ${tool.color}`}>
                               <Icon size={16} />
                             </div>
                             <div className="min-w-0 flex-1">
-                              <h4 className="text-xs font-black text-white group-hover:text-[#FF7A45] transition-colors">{tool.name}</h4>
-                              <p className="truncate text-[10px] text-white/40 mt-0.5">{tool.description}</p>
+                              <h4 className="text-xs font-black text-foreground group-hover:text-[#FF5533] dark:group-hover:text-[#FF7A45] transition-colors">{tool.name}</h4>
+                              <p className="truncate text-[10px] text-muted-foreground mt-0.5">{tool.description}</p>
                             </div>
-                            <ArrowRight size={13} className="text-white/10 group-hover:text-white/60 group-hover:translate-x-0.5 transition-all" />
+                            <ArrowRight size={13} className="text-muted-foreground/50 group-hover:text-foreground group-hover:translate-x-0.5 transition-all" />
                           </button>
                         );
                       })}
@@ -386,15 +386,15 @@ export default function DashboardPage() {
 
         {/* Dashboard Tools Catalog Categorized */}
         <section className="space-y-8">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-white/[0.08] pb-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-border dark:border-white/[0.08] pb-5">
             <div>
               <div className="flex items-center gap-2 mb-1.5">
                 <span className="h-2 w-2 rounded-full bg-[#FF5533]" />
-                <h2 className="text-xl font-black tracking-tight text-white uppercase tracking-wider">
+                <h2 className="text-xl font-black tracking-tight text-foreground uppercase tracking-wider">
                   Workspace Catalog
                 </h2>
               </div>
-              <p className="text-xs text-white/50">
+              <p className="text-xs text-muted-foreground">
                 Access advanced content generators, strategic campaign briefs, and intelligence tools.
               </p>
             </div>
@@ -413,12 +413,12 @@ export default function DashboardPage() {
                     className={`relative inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-black uppercase tracking-wider transition-all duration-300 cursor-pointer ${
                       isActive
                         ? 'bg-gradient-to-r from-[#FF473A] via-[#FF622E] to-[#FF8526] text-white shadow-lg shadow-[#FF5533]/25 border border-transparent'
-                        : 'bg-white/[0.03] text-white/50 border border-white/[0.08] hover:bg-white/[0.07] hover:text-white hover:border-white/15'
+                        : 'bg-card dark:bg-white/[0.03] text-muted-foreground dark:text-white/50 border border-border dark:border-white/[0.08] hover:bg-muted dark:hover:bg-white/[0.07] hover:text-foreground dark:hover:text-white'
                     }`}
                   >
                     <span>{category}</span>
                     <span className={`rounded-full px-2 py-0.5 text-[10px] font-mono font-bold ${
-                      isActive ? 'bg-black/25 text-white' : 'bg-white/10 text-white/40'
+                      isActive ? 'bg-black/20 text-white' : 'bg-muted dark:bg-white/10 text-muted-foreground dark:text-white/40'
                     }`}>
                       {count}
                     </span>
@@ -436,41 +436,41 @@ export default function DashboardPage() {
                 <Link
                   key={tool.name}
                   href={tool.href}
-                  className="group relative flex flex-col justify-between rounded-[2rem] border border-white/[0.08] bg-gradient-to-b from-white/[0.05] via-white/[0.02] to-transparent p-6 sm:p-7 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1.5 hover:border-[#FF5533]/40 hover:shadow-[0_20px_45px_rgba(255,85,51,0.14)] overflow-hidden text-left"
+                  className="group relative flex flex-col justify-between rounded-[2rem] border border-border dark:border-white/[0.08] bg-card dark:bg-gradient-to-b dark:from-white/[0.05] dark:via-white/[0.02] dark:to-transparent p-6 sm:p-7 shadow-sm dark:shadow-none backdrop-blur-xl transition-all duration-300 hover:-translate-y-1.5 hover:border-[#FF5533]/40 hover:shadow-xl hover:shadow-orange-500/10 dark:hover:shadow-[0_20px_45px_rgba(255,85,51,0.14)] overflow-hidden text-left"
                 >
                   {/* Ambient Hover Glow behind card */}
-                  <div className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-gradient-to-br from-[#FF4D42]/0 via-[#FF6A3D]/0 to-transparent blur-2xl transition-all duration-500 group-hover:from-[#FF4D42]/15 group-hover:via-[#FF8526]/12" />
+                  <div className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-gradient-to-br from-[#FF4D42]/0 via-[#FF6A3D]/0 to-transparent blur-2xl transition-all duration-500 group-hover:from-[#FF4D42]/12 dark:group-hover:from-[#FF4D42]/15 group-hover:via-[#FF8526]/10" />
                   
                   {/* Top specular hairline */}
-                  <div className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent group-hover:via-[#FF6A3D]/60 transition-all duration-500" />
+                  <div className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-zinc-200 dark:via-white/20 to-transparent group-hover:via-[#FF6A3D]/60 transition-all duration-500" />
 
                   <div>
                     {/* Top Row: Icon + Badges */}
                     <div className="mb-5 flex items-center justify-between">
                       {/* 3D Glass Squircle Icon with glow */}
                       <div className="relative">
-                        <div className={`absolute inset-0 rounded-2xl blur-md opacity-30 group-hover:opacity-75 transition-opacity ${tool.bg}`} />
-                        <div className={`relative flex h-12 w-12 items-center justify-center rounded-2xl border shadow-inner transition-transform duration-300 group-hover:scale-105 ${tool.bg} ${tool.color}`}>
+                        <div className={`hidden dark:block absolute inset-0 rounded-2xl blur-md opacity-30 group-hover:opacity-75 transition-opacity ${tool.bg}`} />
+                        <div className={`relative flex h-12 w-12 items-center justify-center rounded-2xl border shadow-xs transition-transform duration-300 group-hover:scale-105 ${tool.bg} ${tool.color}`}>
                           <Icon size={22} className="transition-transform duration-300 group-hover:scale-110" />
                         </div>
                       </div>
 
                       {/* Badges: Category & Tag */}
                       <div className="flex items-center gap-1.5">
-                        <span className="rounded-full bg-white/[0.04] px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-white/40 border border-white/[0.06]">
+                        <span className="rounded-full bg-muted dark:bg-white/[0.04] px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-muted-foreground dark:text-white/40 border border-border dark:border-white/[0.06]">
                           {tool.category === 'SEO Workspace' ? 'SEO' : 'Growth'}
                         </span>
                         {tool.tag && (
                           <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[9px] font-black uppercase tracking-wider border shadow-xs ${
                             tool.tag === 'Hot'
-                              ? 'bg-gradient-to-r from-red-500/15 to-orange-500/15 text-[#FF5533] border-orange-500/30 shadow-orange-500/10'
+                              ? 'bg-orange-50 dark:bg-gradient-to-r dark:from-red-500/15 dark:to-orange-500/15 text-[#d93818] dark:text-[#FF5533] border-orange-500/30'
                               : tool.tag === 'New'
-                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 shadow-emerald-500/10'
+                              ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
                               : tool.tag === 'Popular'
-                              ? 'bg-purple-500/15 text-purple-300 border-purple-500/30 shadow-purple-500/10'
+                              ? 'bg-purple-50 dark:bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30'
                               : tool.tag === 'Core' || tool.tag === 'Core AI'
-                              ? 'bg-amber-500/15 text-amber-300 border-amber-500/30 shadow-amber-500/10'
-                              : 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30 shadow-cyan-500/10'
+                              ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                              : 'bg-cyan-50 dark:bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30'
                           }`}>
                             {tool.tag === 'Hot' && <Flame size={10} className="text-[#FF5533]" />}
                             {tool.tag}
@@ -480,12 +480,12 @@ export default function DashboardPage() {
                     </div>
 
                     {/* Title with Gradient Hover */}
-                    <h3 className="text-lg font-black tracking-tight text-white transition-colors duration-200 group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-white group-hover:via-white group-hover:to-[#FF8526] group-hover:bg-clip-text">
+                    <h3 className="text-lg font-black tracking-tight text-foreground transition-colors duration-200 group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-zinc-900 group-hover:via-[#FF5533] group-hover:to-[#FF8526] dark:group-hover:from-white dark:group-hover:via-white dark:group-hover:to-[#FF8526] group-hover:bg-clip-text">
                       {tool.name}
                     </h3>
 
                     {/* Description */}
-                    <p className="mt-2 text-xs leading-relaxed text-white/50 transition-colors duration-200 group-hover:text-white/70 line-clamp-2">
+                    <p className="mt-2 text-xs leading-relaxed text-muted-foreground transition-colors duration-200 group-hover:text-foreground/80 line-clamp-2">
                       {tool.description}
                     </p>
                   </div>
@@ -495,12 +495,12 @@ export default function DashboardPage() {
                     {/* Interactive Launch Button Row */}
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-black uppercase tracking-wider text-white/70 transition-colors duration-200 group-hover:text-white">
+                        <span className="text-xs font-black uppercase tracking-wider text-foreground/75 transition-colors duration-200 group-hover:text-foreground">
                           Launch Studio
                         </span>
                         <span className="h-1.5 w-1.5 rounded-full bg-[#FF5533]/60 group-hover:bg-[#FF5533] group-hover:animate-ping transition-all" />
                       </div>
-                      <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-white/60 transition-all duration-300 group-hover:border-[#FF5533]/50 group-hover:bg-gradient-to-r group-hover:from-[#FF473A] group-hover:to-[#FF8526] group-hover:text-white group-hover:shadow-md group-hover:shadow-orange-500/25 group-hover:translate-x-1">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-border dark:border-white/10 bg-muted dark:bg-white/[0.04] text-muted-foreground transition-all duration-300 group-hover:border-[#FF5533]/50 group-hover:bg-gradient-to-r group-hover:from-[#FF473A] group-hover:to-[#FF8526] group-hover:text-white group-hover:shadow-md group-hover:shadow-orange-500/25 group-hover:translate-x-1">
                         <ArrowRight size={14} />
                       </div>
                     </div>

@@ -15,39 +15,36 @@
 
 :root {
   --font-writergpt: 'Mozilla Text', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --background-base: #fafafa;
-  --background-gradient: radial-gradient(at 0% 0%, rgba(255, 241, 238, 0.8) 0px, transparent 50%),
-                          radial-gradient(at 50% 0%, rgba(255, 247, 237, 0.7) 0px, transparent 50%),
-                          radial-gradient(at 100% 0%, rgba(255, 241, 238, 0.8) 0px, transparent 50%),
-                          radial-gradient(at 50% 50%, rgba(254, 242, 242, 0.7) 0px, transparent 50%),
-                          radial-gradient(at 0% 100%, rgba(255, 247, 237, 0.7) 0px, transparent 50%),
-                          radial-gradient(at 100% 100%, rgba(255, 241, 238, 0.8) 0px, transparent 50%);
-  --background: #fafafa;
-  --foreground: #09090b;
-  --card: rgba(255, 255, 255, 0.85);
-  --card-foreground: #09090b;
+  --background-base: #f7f8fa;
+  --background-gradient: radial-gradient(at 0% 0%, rgba(255, 85, 51, 0.06) 0px, transparent 45%),
+                          radial-gradient(at 100% 0%, rgba(255, 138, 0, 0.05) 0px, transparent 45%),
+                          radial-gradient(at 50% 100%, rgba(255, 85, 51, 0.03) 0px, transparent 50%);
+  --background: #f7f8fa;
+  --foreground: #111827;
+  --card: #ffffff;
+  --card-foreground: #111827;
   --popover: #ffffff;
-  --popover-foreground: #09090b;
+  --popover-foreground: #111827;
   --primary: #FF5533;
   --primary-foreground: #ffffff;
-  --secondary: #FFF2EE;
-  --secondary-foreground: #FF473A;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;
+  --secondary: #fff2ee;
+  --secondary-foreground: #d93818;
+  --muted: #f1f3f6;
+  --muted-foreground: #4b5563;
   --accent: #FF8A00;
   --accent-foreground: #ffffff;
-  --destructive: #ef4444;
+  --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: rgba(255, 85, 51, 0.12);
-  --input: rgba(255, 85, 51, 0.06);
+  --border: rgba(15, 23, 42, 0.09);
+  --input: rgba(15, 23, 42, 0.14);
   --ring: #FF5533;
   --radius: 0.75rem;
 
-  --glass-bg: rgba(255, 255, 255, 0.75);
-  --glass-border: rgba(255, 85, 51, 0.12);
-  --glass-card-bg: rgba(255, 255, 255, 0.6);
-  --glass-card-border: rgba(255, 85, 51, 0.08);
-  --glass-card-shadow: 0 8px 32px 0 rgba(255, 85, 51, 0.06);
+  --glass-bg: rgba(255, 255, 255, 0.88);
+  --glass-border: rgba(15, 23, 42, 0.08);
+  --glass-card-bg: rgba(255, 255, 255, 0.94);
+  --glass-card-border: rgba(15, 23, 42, 0.08);
+  --glass-card-shadow: 0 4px 24px -4px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04);
 }
 
 .dark {
@@ -144,214 +141,415 @@ select {
   }
 }
 
-/* Premium Light Theme Compatibility Layer for Dashboard & Auth Pages */
-html:not(.dark) .bg-\[\#030712\],
-html:not(.dark) .bg-\[\#020617\],
-html:not(.dark) .bg-\[\#01030a\],
-html:not(.dark) .bg-slate-950,
-html:not(.dark) .bg-gray-950,
-html:not(.dark) .bg-zinc-950,
-html:not(.dark) .bg-black {
+/* ============================================================================
+   LIGHT THEME COMPATIBILITY & DESIGN LAYER
+   Uses :where() for low base specificity so interactive states & Rule 8 win.
+   Scoped to exclude standalone dark surfaces (.gp2-dark-surface, .gp-force-dark)
+   ============================================================================ */
+
+/* 1. Page-level dark canvases -> Light porcelain canvas */
+html:not(.dark) :where(
+  .bg-\[\#030303\],
+  .bg-\[\#030305\],
+  .bg-\[\#030712\],
+  .bg-\[\#020617\],
+  .bg-\[\#01030a\],
+  .bg-\[\#050507\],
+  .bg-\[\#070709\],
+  .bg-\[\#0a0a0c\],
+  .bg-slate-950,
+  .bg-gray-950,
+  .bg-zinc-950,
+  .bg-black
+):where(:not(.gp2-dark-surface):not(.gp2-dark-surface *):not(.gp-force-dark):not(.gp-force-dark *)) {
   background-color: var(--background-base) !important;
   background-image: var(--background-gradient) !important;
   background-attachment: fixed !important;
 }
 
-html:not(.dark) .bg-\[\#0d1117\],
-html:not(.dark) .bg-\[\#0d131f\],
-html:not(.dark) .bg-\[\#0b0f1a\]\/80,
-html:not(.dark) .bg-\[\#0b0f1a\],
-html:not(.dark) .bg-\[\#0b0f1a\]\/85,
-html:not(.dark) .bg-\[\#090d16\],
-html:not(.dark) .bg-\[\#0a0e17\],
-html:not(.dark) .bg-\[\#070b12\],
-html:not(.dark) .bg-\[\#080c14\],
-html:not(.dark) .bg-\[\#111827\],
-html:not(.dark) .bg-slate-900,
-html:not(.dark) .bg-slate-850,
-html:not(.dark) .bg-slate-800,
-html:not(.dark) .bg-gray-900,
-html:not(.dark) .bg-gray-800,
-html:not(.dark) .bg-zinc-900,
-html:not(.dark) .bg-zinc-800,
-html:not(.dark) .bg-slate-900\/50,
-html:not(.dark) .bg-slate-900\/40,
-html:not(.dark) .bg-slate-900\/30,
-html:not(.dark) .bg-slate-900\/20,
-html:not(.dark) .bg-slate-950\/80,
-html:not(.dark) .bg-slate-950\/50,
-html:not(.dark) .bg-slate-950\/40,
-html:not(.dark) .bg-slate-950\/30,
-html:not(.dark) .bg-slate-800\/50,
-html:not(.dark) .bg-slate-800\/40,
-html:not(.dark) .bg-white\/5,
-html:not(.dark) .bg-white\/\[0\.02\],
-html:not(.dark) .bg-white\/\[0\.03\],
-html:not(.dark) .bg-white\/\[0\.035\],
-html:not(.dark) .bg-white\/\[0\.04\],
-html:not(.dark) .bg-black\/20,
-html:not(.dark) .bg-black\/30,
-html:not(.dark) .bg-black\/40,
-html:not(.dark) .bg-black\/50,
-html:not(.dark) .bg-black\/60,
-html:not(.dark) .bg-black\/80,
-html:not(.dark) .bg-muted\/20,
-html:not(.dark) .bg-card\/65,
-html:not(.dark) .bg-card\/90 {
+/* 2. Elevated cards, headers, sidebars, modals, and panels -> Crisp White Card */
+html:not(.dark) :where(
+  .bg-\[\#030303\]\/80,
+  .bg-\[\#030303\]\/95,
+  .bg-\[\#08080a\],
+  .bg-\[\#08080a\]\/85,
+  .bg-\[\#09090b\],
+  .bg-\[\#09090c\],
+  .bg-\[\#0a0a0f\],
+  .bg-\[\#0a0e1a\],
+  .bg-\[\#0d0909\],
+  .bg-\[\#0d0d0f\],
+  .bg-\[\#0d0d0f\]\/80,
+  .bg-\[\#0d0d0f\]\/90,
+  .bg-\[\#0d0d0f\]\/95,
+  .bg-\[\#0d0d12\]\/90,
+  .bg-\[\#0c0c0e\]\/95,
+  .bg-\[\#0d1117\],
+  .bg-\[\#0d111d\],
+  .bg-\[\#0d131f\],
+  .bg-\[\#0b0f1a\],
+  .bg-\[\#0b0f1a\]\/80,
+  .bg-\[\#0b0f1a\]\/85,
+  .bg-\[\#090d16\],
+  .bg-\[\#0a0e17\],
+  .bg-\[\#070b12\],
+  .bg-\[\#080c14\],
+  .bg-\[\#0e0a0d\],
+  .bg-\[\#111827\],
+  .bg-\[\#0f172a\],
+  .bg-\[\#161b22\],
+  .bg-\[\#1a1f2e\],
+  .bg-slate-900:not(.text-white),
+  .bg-slate-850,
+  .bg-slate-800,
+  .bg-gray-900:not(.text-white),
+  .bg-gray-800,
+  .bg-zinc-900:not(.text-white),
+  .bg-zinc-800,
+  .bg-slate-900\/50,
+  .bg-slate-900\/60,
+  .bg-slate-900\/80,
+  .bg-slate-900\/90,
+  .bg-slate-900\/40,
+  .bg-slate-900\/30,
+  .bg-slate-900\/20,
+  .bg-slate-950\/80,
+  .bg-slate-950\/50,
+  .bg-slate-950\/40,
+  .bg-slate-950\/30,
+  .bg-slate-800\/50,
+  .bg-slate-800\/40,
+  .bg-card\/65,
+  .bg-card\/90
+):where(:not(.gp2-dark-surface):not(.gp2-dark-surface *):not(.gp-force-dark):not(.gp-force-dark *)) {
   background-color: var(--card) !important;
   backdrop-filter: blur(12px) !important;
   -webkit-backdrop-filter: blur(12px) !important;
 }
 
-/* Auth / Input elements - General Rule to avoid unreadable boxes in light mode */
-html:not(.dark) input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]),
-html:not(.dark) textarea,
-html:not(.dark) select,
-html:not(.dark) input.bg-\[\#0d1117\],
-html:not(.dark) select.bg-slate-900\/30,
-html:not(.dark) input.bg-slate-900\/30,
-html:not(.dark) textarea.bg-slate-900\/30,
-html:not(.dark) textarea.bg-white\/5,
-html:not(.dark) select.bg-white\/5,
-html:not(.dark) input.bg-white\/5 {
-  background-color: #ffffff !important;
-  color: var(--foreground) !important;
-  border: 1px solid rgba(255, 85, 51, 0.2) !important;
-}
-html:not(.dark) input::placeholder,
-html:not(.dark) textarea::placeholder {
-  color: #94a3b8 !important;
+/* Soften dark-mode heavy box shadows on light cards */
+html:not(.dark) :where(.shadow-2xl, .shadow-xl):where(:not(.gp2-dark-surface *):not(.gp-force-dark *)) {
+  --tw-shadow-color: rgba(15, 23, 42, 0.08);
+  box-shadow: 0 10px 30px -6px rgba(15, 23, 42, 0.08), 0 4px 12px -4px rgba(15, 23, 42, 0.04) !important;
 }
 
-/* Borders Override */
-html:not(.dark) .border-white\/5,
-html:not(.dark) .border-white\/10,
-html:not(.dark) .border-white\/20,
-html:not(.dark) .border-white\/30,
-html:not(.dark) .border-white\/40,
-html:not(.dark) .border-white\/50,
-html:not(.dark) .border-slate-800,
-html:not(.dark) .border-slate-700,
-html:not(.dark) .border-gray-800,
-html:not(.dark) .border-gray-700,
-html:not(.dark) .border-zinc-800,
-html:not(.dark) .border-zinc-700,
-html:not(.dark) .border-white\/12,
-html:not(.dark) .border-white\/8 {
+/* 3. Inner subtle surfaces, pills, code blocks, and rows -> Soft Muted Tint for visible shape contrast */
+html:not(.dark) :where(
+  .bg-\[\#030303\]\/40,
+  .bg-\[\#030303\]\/60,
+  .bg-white\/5,
+  .bg-white\/10,
+  .bg-white\/15,
+  .bg-white\/20,
+  .bg-white\/\[0\.01\],
+  .bg-white\/\[0\.015\],
+  .bg-white\/\[0\.02\],
+  .bg-white\/\[0\.03\],
+  .bg-white\/\[0\.035\],
+  .bg-white\/\[0\.04\],
+  .bg-white\/\[0\.05\],
+  .bg-white\/\[0\.06\],
+  .bg-white\/\[0\.07\],
+  .bg-white\/\[0\.08\],
+  .bg-black\/20,
+  .bg-black\/30,
+  .bg-black\/40,
+  .bg-black\/50,
+  .bg-muted\/20,
+  .bg-muted\/30,
+  .bg-muted
+):where(:not(.fixed):not(.gp2-dark-surface):not(.gp2-dark-surface *):not(.gp-force-dark):not(.gp-force-dark *)) {
+  background-color: var(--muted) !important;
+}
+
+/* Keep dark translucent count badges inside orange/brand buttons legible */
+html:not(.dark) :is(
+  .bg-primary,
+  .bg-\[\#FF5533\],
+  .bg-gradient-to-r.from-\[\#FF473A\],
+  .bg-gradient-to-r.from-\[\#FF4D42\]
+) :is(.bg-black\/20, .bg-black\/25, .bg-black\/30) {
+  background-color: rgba(0, 0, 0, 0.18) !important;
+  color: #ffffff !important;
+}
+
+/* Keep translucent dark modal backdrops as sleek scrims */
+html:not(.dark) .fixed.inset-0:is(.bg-black\/60, .bg-black\/70, .bg-black\/75, .bg-black\/80) {
+  background-color: rgba(15, 23, 42, 0.45) !important;
+}
+
+/* Dark gradient surfaces (non-CTA banners & cards) -> Soft light surfaces */
+html:not(.dark) :where(
+  .from-\[\#0e0a0d\],
+  .from-slate-900,
+  .from-emerald-950\/60,
+  .from-amber-950\/60,
+  .from-fuchsia-950\/60,
+  .from-violet-950\/30,
+  .from-emerald-950\/30,
+  .from-white\/\[0\.05\]
+):where(:not(.gp2-dark-surface):not(.gp2-dark-surface *)) {
+  background-image: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%) !important;
+  background-color: #ffffff !important;
+  box-shadow: var(--glass-card-shadow) !important;
+}
+
+/* 4. Inputs, textareas, selects -> Crisp white inputs with visible neutral border */
+html:not(.dark) :where(
+  input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]):not(.bg-transparent),
+  textarea:not(.bg-transparent),
+  select:not(.bg-transparent)
+):where(:not(.gp2-dark-surface):not(.gp2-dark-surface *):not(.gp-force-dark):not(.gp-force-dark *)) {
+  background-color: #ffffff !important;
+  color: var(--foreground) !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+}
+html:not(.dark) :where(input, textarea)::placeholder {
+  color: #9ca3af !important;
+}
+
+/* 5. Borders Override -> Clean Slate Hairline Borders */
+html:not(.dark) :where(
+  .border-white\/5,
+  .border-white\/8,
+  .border-white\/10,
+  .border-white\/12,
+  .border-white\/15,
+  .border-white\/20,
+  .border-white\/30,
+  .border-white\/40,
+  .border-white\/50,
+  .border-white\/\[0\.04\],
+  .border-white\/\[0\.05\],
+  .border-white\/\[0\.06\],
+  .border-white\/\[0\.07\],
+  .border-white\/\[0\.08\],
+  .border-white\/\[0\.1\],
+  .border-slate-900,
+  .border-slate-800,
+  .border-slate-800\/80,
+  .border-slate-700,
+  .border-slate-700\/80,
+  .border-gray-800,
+  .border-gray-700,
+  .border-zinc-800,
+  .border-zinc-700
+):where(:not(.gp2-dark-surface):not(.gp2-dark-surface *):not(.gp-force-dark):not(.gp-force-dark *)) {
   border-color: var(--border) !important;
 }
 
-/* Typography and Text Colors Override - Light Text to Dark Text */
-html:not(.dark) .text-white,
-html:not(.dark) .text-slate-50,
-html:not(.dark) .text-slate-100,
-html:not(.dark) .text-slate-200,
-html:not(.dark) .text-slate-300,
-html:not(.dark) .text-gray-50,
-html:not(.dark) .text-gray-100,
-html:not(.dark) .text-gray-200,
-html:not(.dark) .text-gray-300,
-html:not(.dark) .text-zinc-50,
-html:not(.dark) .text-zinc-100,
-html:not(.dark) .text-zinc-200,
-html:not(.dark) .text-zinc-300,
-html:not(.dark) .text-white\/95,
-html:not(.dark) .text-white\/90,
-html:not(.dark) .text-white\/85,
-html:not(.dark) .text-white\/80,
-html:not(.dark) .text-white\/75,
-html:not(.dark) .text-white\/70,
-html:not(.dark) .text-slate-200\/90,
-html:not(.dark) .text-slate-300\/90,
-html:not(.dark) .text-slate-300\/80,
-html:not(.dark) .text-slate-200\/80,
-html:not(.dark) .text-slate-100\/90,
-html:not(.dark) .text-slate-100\/80 {
+/* 6. Primary Typography Override -> Low-specificity so hover/active/colored buttons win */
+html:not(.dark) :where(
+  .text-white,
+  .text-slate-50,
+  .text-slate-100,
+  .text-slate-200,
+  .text-slate-300,
+  .text-gray-50,
+  .text-gray-100,
+  .text-gray-200,
+  .text-gray-300,
+  .text-zinc-50,
+  .text-zinc-100,
+  .text-zinc-200,
+  .text-zinc-300,
+  .text-white\/95,
+  .text-white\/90,
+  .text-white\/85,
+  .text-white\/80,
+  .text-white\/75,
+  .text-white\/70,
+  .text-slate-200\/90,
+  .text-slate-300\/90,
+  .text-slate-300\/80,
+  .text-slate-200\/80,
+  .text-slate-100\/90,
+  .text-slate-100\/80
+):where(:not(.gp2-dark-surface):not(.gp2-dark-surface *):not(.gp-force-dark):not(.gp-force-dark *)) {
   color: var(--foreground) !important;
 }
 
-/* Muted typography override */
-html:not(.dark) .text-slate-400,
-html:not(.dark) .text-slate-500,
-html:not(.dark) .text-gray-400,
-html:not(.dark) .text-gray-500,
-html:not(.dark) .text-zinc-400,
-html:not(.dark) .text-zinc-500,
-html:not(.dark) .text-white\/65,
-html:not(.dark) .text-white\/60,
-html:not(.dark) .text-white\/55,
-html:not(.dark) .text-white\/50,
-html:not(.dark) .text-white\/45,
-html:not(.dark) .text-white\/40,
-html:not(.dark) .text-white\/35,
-html:not(.dark) .text-white\/30,
-html:not(.dark) .text-white\/20,
-html:not(.dark) .text-slate-600,
-html:not(.dark) .text-slate-400\/80,
-html:not(.dark) .text-slate-400\/60 {
+/* 7. Muted Typography & Faint Icon Override -> Low-specificity slate gray */
+html:not(.dark) :where(
+  .text-slate-400,
+  .text-slate-500,
+  .text-slate-600,
+  .text-gray-400,
+  .text-gray-500,
+  .text-zinc-400,
+  .text-zinc-500,
+  .text-white\/65,
+  .text-white\/60,
+  .text-white\/55,
+  .text-white\/50,
+  .text-white\/45,
+  .text-white\/40,
+  .text-white\/35,
+  .text-white\/30,
+  .text-white\/25,
+  .text-white\/20,
+  .text-white\/10,
+  .text-slate-400\/80,
+  .text-slate-400\/60
+):where(:not(.gp2-dark-surface):not(.gp2-dark-surface *):not(.gp-force-dark):not(.gp-force-dark *)) {
   color: var(--muted-foreground) !important;
 }
 
-/* Neon Accent Adjustments for Light Background Contrast */
-html:not(.dark) .text-indigo-400,
-html:not(.dark) .text-indigo-500,
-html:not(.dark) .text-blue-400,
-html:not(.dark) .text-blue-500 {
-  color: #FF5533 !important; /* Coral / Flame */
+/* 7b. Restore hover text transitions on light surfaces */
+html:not(.dark) :is(a, button, .group, .group\/item):hover :is(.group-hover\:text-\[\#FF7A45\], .group-hover\/item\:text-\[\#FF7A45\], .group-hover\:text-\[\#FF5533\]),
+html:not(.dark) .hover\:text-\[\#FF7A45\]:hover,
+html:not(.dark) .hover\:text-\[\#FF5533\]:hover {
+  color: #e03e1e !important;
 }
-html:not(.dark) .text-emerald-400 {
-  color: #047857 !important; /* Rich Emerald */
+html:not(.dark) :is(.hover\:text-white:hover, .group:hover .group-hover\:text-white) {
+  color: var(--foreground) !important;
 }
-html:not(.dark) .text-emerald-300 {
-  color: #065f46 !important; /* Darker Emerald for checkmarks */
-}
-html:not(.dark) .text-amber-400 {
-  color: #b45309 !important; /* Rich Amber */
-}
-html:not(.dark) .text-amber-300 {
-  color: #92400e !important;
-}
-html:not(.dark) .text-pink-400 {
-  color: #be185d !important; /* Rich Pink */
-}
-html:not(.dark) .text-orange-400 {
-  color: #c2410c !important; /* Rich Orange */
-}
-html:not(.dark) .text-violet-400,
-html:not(.dark) .text-violet-300 {
-  color: #FF6A3D !important; /* Warm Flame */
-}
-html:not(.dark) .text-cyan-400 {
-  color: #0e7490 !important; /* Rich Cyan */
+html:not(.dark) :is(.hover\:bg-\[\#FF5533\]:hover, .group:hover .group-hover\:bg-\[\#FF5533\], .group\/item:hover .group-hover\/item\:bg-\[\#FF5533\], .group:hover .group-hover\:from-\[\#FF473A\]) {
+  color: #ffffff !important;
 }
 
-/* Translucent Neon Background Adjustments */
-html:not(.dark) .bg-indigo-500\/10,
-html:not(.dark) .bg-indigo-500\/5,
-html:not(.dark) .bg-blue-500\/10,
-html:not(.dark) .bg-blue-500\/20,
-html:not(.dark) .bg-blue-500\/15 {
-  background-color: #FFF2EE !important; /* Light coral tint */
+/* 8. Preserve Pure White Text/Icons inside Solid Brand Buttons, Active States, & Gradients (High Specificity) */
+html:not(.dark) :is(
+  .bg-primary,
+  .bg-primary\/95,
+  .bg-\[\#FF5533\],
+  .bg-\[\#0077b5\],
+  .bg-\[\#1877f2\],
+  .bg-\[\#e2136e\],
+  .bg-\[\#f7941d\],
+  .bg-zinc-900.text-white,
+  .bg-slate-900.text-white,
+  .bg-emerald-500,
+  .bg-emerald-600,
+  .bg-red-500,
+  .bg-red-600,
+  .bg-amber-500,
+  .bg-amber-600,
+  .bg-violet-600,
+  .bg-rose-600,
+  .bg-sky-600,
+  .bg-blue-600,
+  .bg-indigo-600,
+  .bg-gradient-to-r.from-\[\#FF473A\],
+  .bg-gradient-to-r.from-\[\#FF4D42\],
+  .bg-gradient-to-br.from-\[\#FF4D42\],
+  .bg-gradient-to-br.from-\[\#FF473A\],
+  .bg-gradient-to-tr.from-\[\#FF473A\],
+  .bg-gradient-to-tr.from-\[\#FF4D42\],
+  .bg-gradient-to-r.from-emerald-600,
+  .bg-gradient-to-r.from-emerald-500,
+  .bg-gradient-to-r.from-amber-600,
+  .bg-gradient-to-r.from-pink-600,
+  .bg-gradient-to-r.from-fuchsia-600,
+  .bg-gradient-to-r.from-blue-600,
+  .bg-gradient-to-r.from-indigo-600,
+  .bg-gradient-to-r.from-violet-600,
+  .bg-gradient-to-br.from-blue-500,
+  .bg-gradient-to-br.from-violet-500,
+  .bg-gradient-to-br.from-emerald-500,
+  .bg-gradient-to-br.from-orange-500,
+  .bg-gradient-to-br.from-rose-500
+).text-white,
+html:not(.dark) :is(
+  .bg-primary,
+  .bg-primary\/95,
+  .bg-\[\#FF5533\],
+  .bg-\[\#0077b5\],
+  .bg-\[\#1877f2\],
+  .bg-\[\#e2136e\],
+  .bg-\[\#f7941d\],
+  .bg-zinc-900.text-white,
+  .bg-slate-900.text-white,
+  .bg-emerald-500,
+  .bg-emerald-600,
+  .bg-red-500,
+  .bg-red-600,
+  .bg-amber-500,
+  .bg-amber-600,
+  .bg-violet-600,
+  .bg-rose-600,
+  .bg-sky-600,
+  .bg-blue-600,
+  .bg-indigo-600,
+  .bg-gradient-to-r.from-\[\#FF473A\],
+  .bg-gradient-to-r.from-\[\#FF4D42\],
+  .bg-gradient-to-br.from-\[\#FF4D42\],
+  .bg-gradient-to-br.from-\[\#FF473A\],
+  .bg-gradient-to-tr.from-\[\#FF473A\],
+  .bg-gradient-to-tr.from-\[\#FF4D42\],
+  .bg-gradient-to-r.from-emerald-600,
+  .bg-gradient-to-r.from-emerald-500,
+  .bg-gradient-to-r.from-amber-600,
+  .bg-gradient-to-r.from-pink-600,
+  .bg-gradient-to-r.from-fuchsia-600,
+  .bg-gradient-to-r.from-blue-600,
+  .bg-gradient-to-r.from-indigo-600,
+  .bg-gradient-to-r.from-violet-600,
+  .bg-gradient-to-br.from-blue-500,
+  .bg-gradient-to-br.from-violet-500,
+  .bg-gradient-to-br.from-emerald-500,
+  .bg-gradient-to-br.from-orange-500,
+  .bg-gradient-to-br.from-rose-500
+) :is(.text-white, svg, span:not(.bg-muted)) {
+  color: #ffffff !important;
 }
-html:not(.dark) .bg-emerald-500\/10,
-html:not(.dark) .bg-emerald-500\/5,
-html:not(.dark) .bg-emerald-500\/12 {
-  background-color: #d1fae5 !important;
+
+/* 9. Accent Text Contrast Adjustments for Light Surfaces */
+html:not(.dark) :is(.text-indigo-400, .text-indigo-500, .text-indigo-300):not(.gp2-dark-surface *) {
+  color: #4f46e5 !important;
 }
-html:not(.dark) .bg-amber-500\/10 {
-  background-color: #fef3c7 !important;
+html:not(.dark) :is(.text-blue-400, .text-blue-500, .text-blue-300, .text-blue-200, .text-blue-100):not(.gp2-dark-surface *):not(.gp-force-dark *) {
+  color: #1d4ed8 !important;
 }
-html:not(.dark) .bg-pink-500\/10 {
-  background-color: #fce7f3 !important;
+html:not(.dark) :is(.text-emerald-400, .text-emerald-400\/80, .text-emerald-300, .text-emerald-200):not(.gp2-dark-surface *):not(.gp-force-dark *) {
+  color: #047857 !important;
 }
-html:not(.dark) .bg-violet-600\/10,
-html:not(.dark) .bg-violet-500\/10 {
-  background-color: #FFF5F2 !important;
+html:not(.dark) :is(.text-teal-400, .text-teal-300):not(.gp2-dark-surface *) {
+  color: #0f766e !important;
 }
-html:not(.dark) .bg-white\/10,
-html:not(.dark) .bg-white\/5,
-html:not(.dark) .bg-muted {
-  background-color: #f4f4f5 !important;
+html:not(.dark) :is(.text-amber-400, .text-amber-300, .text-amber-200):not(.gp2-dark-surface *):not(.gp-force-dark *) {
+  color: #b45309 !important;
+}
+html:not(.dark) :is(.text-orange-400, .text-orange-300, .text-orange-200, .text-\[\#FF7A45\], .text-\[\#FF8A00\], .text-\[\#FFA07A\]):not(.gp2-dark-surface *) {
+  color: #c2410c !important;
+}
+html:not(.dark) :is(.text-pink-400, .text-pink-300, .text-fuchsia-400, .text-fuchsia-300):not(.gp2-dark-surface *) {
+  color: #be185d !important;
+}
+html:not(.dark) :is(.text-violet-400, .text-violet-300, .text-purple-400, .text-purple-300, .text-purple-200):not(.gp2-dark-surface *) {
+  color: #6d28d9 !important;
+}
+html:not(.dark) :is(.text-cyan-400, .text-cyan-300, .text-sky-400, .text-sky-300):not(.gp2-dark-surface *) {
+  color: #0369a1 !important;
+}
+html:not(.dark) :is(.text-red-400, .text-red-400\/80, .text-red-300, .text-red-200, .text-red-100, .text-rose-400, .text-rose-300):not(.gp2-dark-surface *) {
+  color: #dc2626 !important;
+}
+
+/* 10. Translucent Accent Pill & Alert Backgrounds for Light Mode */
+html:not(.dark) :is(.bg-indigo-500\/10, .bg-indigo-500\/15, .bg-indigo-500\/5, .bg-blue-500\/10, .bg-blue-500\/20, .bg-blue-500\/15):not(.gp2-dark-surface *) {
+  background-color: #eef2ff !important;
+}
+html:not(.dark) :is(.bg-emerald-500\/10, .bg-emerald-500\/20, .bg-emerald-500\/5, .bg-emerald-500\/12, .bg-emerald-500\/15, .bg-emerald-950\/40, .bg-teal-500\/10):not(.gp2-dark-surface *) {
+  background-color: #ecfdf5 !important;
+}
+html:not(.dark) :is(.bg-amber-500\/10, .bg-amber-500\/15, .bg-amber-500\/20):not(.gp2-dark-surface *) {
+  background-color: #fffbeb !important;
+}
+html:not(.dark) :is(.bg-orange-500\/5, .bg-orange-500\/10, .bg-orange-500\/15, .bg-orange-500\/20, .bg-\[\#FF5533\]\/10, .bg-\[\#FF5533\]\/15, .bg-orange-950\/40):not(.gp2-dark-surface *) {
+  background-color: #fff4ef !important;
+}
+html:not(.dark) :is(.bg-pink-500\/10, .bg-pink-500\/15, .bg-fuchsia-500\/10, .bg-fuchsia-500\/15, .bg-fuchsia-500\/20):not(.gp2-dark-surface *) {
+  background-color: #fdf2f8 !important;
+}
+html:not(.dark) :is(.bg-violet-600\/10, .bg-violet-500\/10, .bg-purple-500\/10, .bg-purple-500\/15):not(.gp2-dark-surface *) {
+  background-color: #f5f3ff !important;
+}
+html:not(.dark) :is(.bg-cyan-500\/10, .bg-cyan-500\/15, .bg-sky-500\/10):not(.gp2-dark-surface *) {
+  background-color: #f0f9ff !important;
+}
+html:not(.dark) :is(.bg-red-500\/5, .bg-red-500\/10, .bg-red-500\/15, .bg-rose-500\/10, .bg-rose-500\/15):not(.gp2-dark-surface *) {
+  background-color: #fef2f2 !important;
 }
 
 /* Keep gradient clip texts colored */
