@@ -43,7 +43,7 @@ import {
   ArrowRight,
   Lock
 } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -117,6 +117,33 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [seoOpen, setSeoOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+
+    const handleOutsidePress = (event: MouseEvent | TouchEvent) => {
+      const container = profileContainerRef.current;
+      if (container && !container.contains(event.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setProfileMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleOutsidePress);
+    document.addEventListener('touchstart', handleOutsidePress);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsidePress);
+      document.removeEventListener('touchstart', handleOutsidePress);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [profileMenuOpen]);
   const { theme, toggleTheme } = useTheme();
   const [userPlan, setUserPlan] = useState('Free Trial');
   const [trialDaysLeft, setTrialDaysLeft] = useState(7);
@@ -607,19 +634,13 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
           </nav>
 
           {/* Footer Profile Card (fixed bottom) */}
-          <div className={cn(
-            "p-4 mt-auto border-t border-border relative bg-card",
-            isCollapsed ? "lg:p-2 lg:flex lg:justify-center lg:items-center" : ""
-          )}>
-            {/* Invisible overlay to close popover when clicking outside */}
-            {profileMenuOpen && (
-              <button
-                type="button"
-                onClick={() => setProfileMenuOpen(false)}
-                className="fixed inset-0 z-40 cursor-default bg-transparent w-full h-full border-none outline-none"
-              />
+          <div
+            ref={profileContainerRef}
+            className={cn(
+              "p-4 mt-auto border-t border-border relative bg-card",
+              isCollapsed ? "lg:p-2 lg:flex lg:justify-center lg:items-center" : ""
             )}
-
+          >
             {/* Popover Menu inside footer container */}
             {profileMenuOpen && (
               <div className={cn(
