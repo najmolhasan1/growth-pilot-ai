@@ -1,4 +1,4 @@
-export type PredictiveArcMode = "dark" | "light";
+export type PredictiveArcMode = "dark" | "light" | "auto";
 
 export type PredictiveArcOptions = {
   mode: PredictiveArcMode;
@@ -24,8 +24,11 @@ export const PREDICTIVE_ARC_DEFAULTS: PredictiveArcOptions = {
   saturation: 1,
 };
 
-function resolveMode(mode: PredictiveArcOptions["mode"] | number | string | undefined): PredictiveArcMode {
+function resolveMode(mode: PredictiveArcOptions["mode"] | number | string | undefined): "dark" | "light" {
   if (mode === "light" || mode === 1 || mode === "1") return "light";
+  if (mode === "auto" && typeof document !== "undefined") {
+    return document.documentElement.classList.contains("dark") ? "dark" : "light";
+  }
   return "dark";
 }
 
@@ -77,32 +80,29 @@ export function createPredictiveArcRenderer(
         intensity *= Math.max(0, 1 - Math.pow(Math.abs(normX), 2.5));
         if (intensity <= 0.02) continue;
 
-        let r: number;
-        let g: number;
-        let b: number;
         if (isLight) {
-          // Warm sunset orange dots on pale background
-          r = Math.min(255, 235 * intensity + 20);
-          g = Math.min(255, 80 * intensity + 20);
-          b = Math.min(255, 45 * intensity + 10);
-          if (intensity > 0.7) {
-            const coreBoost = (intensity - 0.7) * 3.3;
-            r = Math.min(255, r + 20 * coreBoost);
-            g = Math.min(255, g + 40 * coreBoost);
-            b = Math.min(255, b + 20 * coreBoost);
-          }
+          // Warm coral-orange to sunset-amber dots faded softly via alpha (avoids dark/black low-intensity dots)
+          const t = Math.min(1, Math.max(0, (intensity - 0.15) / 0.85));
+          const lr = Math.round(255);
+          const lg = Math.round(85 + t * 53);
+          const lb = Math.round(51 - t * 41);
+          const alpha = Math.min(0.82, Math.pow(intensity, 0.8) * 0.72 * options.brightness);
+          context.fillStyle = `rgba(${lr}, ${lg}, ${lb}, ${alpha.toFixed(3)})`;
         } else {
-          r = Math.min(255, 60 * intensity + 100 * Math.pow(intensity, 3));
-          g = Math.min(255, 20 * intensity + 60 * Math.pow(intensity, 4));
-          b = Math.min(255, 120 * intensity + 135 * Math.pow(intensity, 2));
+          const r = Math.min(255, 60 * intensity + 100 * Math.pow(intensity, 3));
+          const g = Math.min(255, 20 * intensity + 60 * Math.pow(intensity, 4));
+          const b = Math.min(255, 120 * intensity + 135 * Math.pow(intensity, 2));
+          let dr = r;
+          let dg = g;
+          let db = b;
           if (intensity > 0.7) {
             const coreBoost = (intensity - 0.7) * 2.0;
-            r = Math.min(255, r + 60 * coreBoost);
-            g = Math.min(255, g + 30 * coreBoost);
-            b = Math.min(255, b + 45 * coreBoost);
+            dr = Math.min(255, dr + 60 * coreBoost);
+            dg = Math.min(255, dg + 30 * coreBoost);
+            db = Math.min(255, db + 45 * coreBoost);
           }
+          context.fillStyle = `rgb(${Math.floor(dr * options.brightness)}, ${Math.floor(dg * options.brightness)}, ${Math.floor(db * options.brightness)})`;
         }
-        context.fillStyle = `rgb(${Math.floor(r * options.brightness)}, ${Math.floor(g * options.brightness)}, ${Math.floor(b * options.brightness)})`;
         context.fillRect(x, y, options.dotSize * intensity, options.dotSize * intensity);
       }
     }

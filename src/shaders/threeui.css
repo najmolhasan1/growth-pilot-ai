@@ -378,9 +378,11 @@
   background: transparent;
 }
 
+html:not(.dark) .threeui-background.predictive-arc,
+html:not(.dark) .threeui-background.data-pixel-arc,
 .threeui-background.predictive-arc--light,
 .threeui-background.data-pixel-arc--light {
-  background: #f3f6f1;
+  background: #fafafa;
 }
 
 .typography-vortex-component.typography-vortex-component--light {

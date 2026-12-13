@@ -45,9 +45,9 @@ export default function PublicNavbar() {
 
   return (
     <motion.nav 
-      initial={{ y: -20, opacity: 0 }}
+      initial={false}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.5, ease: 'easeOut' }}
+      transition={{ duration: 0.35, ease: 'easeOut' }}
       className={`fixed left-0 right-0 top-0 z-50 transition-all duration-300 ${
         scrolled
           ? 'bg-background/55 dark:bg-[#030305]/55 backdrop-blur-2xl backdrop-saturate-[180%] border-b border-black/[0.08] dark:border-white/[0.09] shadow-[0_8px_32px_rgba(0,0,0,0.04)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.5)]'

@@ -674,6 +674,7 @@ const scaleIn = {
 /* ── Component ── */
 export default function LandingPage() {
   const { theme } = useTheme();
+  const [themeMounted, setThemeMounted] = useState(false);
   const [faqOpen, setFaqOpen] = useState<number | null>(null);
   const [activeCategory, setActiveCategory] = useState('seo');
   const [problemView, setProblemView] = useState<'split' | 'deep-dive'>('split');
@@ -683,6 +684,7 @@ export default function LandingPage() {
   const [showScrollTop, setShowScrollTop] = useState(false);
 
   useEffect(() => {
+    setThemeMounted(true);
     const handleScroll = () => {
       setShowScrollTop(window.scrollY > 400);
     };
@@ -704,13 +706,13 @@ export default function LandingPage() {
             HERO SECTION — Predictive Arc Canvas & Value Prop
         ═══════════════════════════════════════════════════ */}
         <section className="relative overflow-hidden pt-28 sm:pt-40 pb-24 bg-background dark:bg-[#030303] text-foreground dark:text-white transition-colors duration-300">
-          {/* Predictive Arc Background Canvas (mode: dark, theme hue: 115) */}
+          {/* Predictive Arc Background Canvas */}
           <div className="absolute inset-x-0 top-0 h-[680px] sm:h-[820px] lg:h-full pointer-events-none select-none overflow-hidden">
             <PredictiveArcCanvas
-              mode={theme === 'light' ? 'light' : 'dark'}
+              mode={themeMounted ? (theme === 'light' ? 'light' : 'dark') : 'auto'}
               speed={1.00}
-              hue={theme === 'light' ? 0 : 115}
-              saturation={theme === 'light' ? 1.0 : 1.25}
+              hue={themeMounted && theme === 'dark' ? 115 : 0}
+              saturation={themeMounted && theme === 'dark' ? 1.25 : 1.0}
               brightness={0.95}
             />
             {/* Top vignette to blend smoothly under fixed navbar */}
@@ -723,7 +725,7 @@ export default function LandingPage() {
 
           <div className="relative z-10 max-w-7xl mx-auto px-6">
             <motion.div
-              initial="hidden"
+              initial={false}
               animate="visible"
               variants={stagger}
               className="relative max-w-4xl mx-auto text-center"
