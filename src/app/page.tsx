@@ -221,7 +221,7 @@ const businessProblems: BusinessProblemItem[] = [
     category: 'Agency Burn',
     painMetric: '-$4,500/mo Burn',
     painTitle: 'Agency & Freelancer Money Pit',
-    painDescription: 'Paying bloated monthly retainers for slow drafts that deliver flat traffic and zero ROI.',
+    painDescription: 'High monthly retainers, slow drafts, flat ROI.',
     painPoints: [
       '2–3 weeks turnaround lag for a single draft',
       'Bloated $4,500+/mo agency retainers & overhead',
@@ -232,7 +232,7 @@ const businessProblems: BusinessProblemItem[] = [
     painTakeaway: 'High invoices, slow turnaround, flat organic traffic.',
     solutionTitle: 'Autonomous In-House Engine',
     solutionMetric: 'Save $40,000+/yr',
-    solutionDescription: 'Execute publish-ready SEO articles & multi-channel campaigns in under 60 seconds.',
+    solutionDescription: 'Publish SEO articles and campaigns in under 60 seconds.',
     solutionPoints: [
       'Publish-ready SEO & growth assets in < 60 seconds',
       'Autonomous AI engine at 95% lower monthly cost',
@@ -248,7 +248,7 @@ const businessProblems: BusinessProblemItem[] = [
     category: 'SEO Penalties',
     painMetric: 'De-indexing Risk',
     painTitle: 'Google HCU & Core Algorithm Penalties',
-    painDescription: 'Raw ChatGPT prompts produce low-effort slop that gets flagged and de-indexed.',
+    painDescription: 'Raw prompts get flagged and lose organic rankings.',
     painPoints: [
       'Raw ChatGPT prompts flagged as low-effort AI slop',
       'Devastating traffic drops after Google Core Updates',
@@ -259,7 +259,7 @@ const businessProblems: BusinessProblemItem[] = [
     painTakeaway: 'Generic AI text gets penalized by search engines.',
     solutionTitle: '76+ Semantic SEO & EEAT Engine',
     solutionMetric: '76+ SEO Checks',
-    solutionDescription: 'Engineered against 76+ on-page SEO factors and NLP clusters to rank on Page 1.',
+    solutionDescription: 'Built on 76+ on-page SEO checks and NLP clusters.',
     solutionPoints: [
       '76+ automated on-page & technical SEO checks',
       'Deep semantic NLP keyword clusters for search intent',
@@ -275,7 +275,7 @@ const businessProblems: BusinessProblemItem[] = [
     category: 'Tool Sprawl',
     painMetric: '8 Apps • $1,200/mo',
     painTitle: 'Fragmented Subscriptions & Lost Hours',
-    painDescription: 'Juggling 8 disconnected apps and wasting 20+ hours a week context-switching.',
+    painDescription: '8 separate apps and 20+ hours lost switching tabs.',
     painPoints: [
       '8 fragmented subscriptions costing $1,200+/mo combined',
       '20+ hours wasted weekly copy-pasting between tabs',
@@ -286,7 +286,7 @@ const businessProblems: BusinessProblemItem[] = [
     painTakeaway: 'Scattered tools, bloated bills, and constant context switching.',
     solutionTitle: 'Single Unified Brand Brain Hub',
     solutionMetric: '1 Hub • 0 Fatigue',
-    solutionDescription: 'Replace scattered subscriptions with 1 unified command center powered by Brand Brain.',
+    solutionDescription: 'One workspace synchronized with your Brand Brain.',
     solutionPoints: [
       'All-in-one suite: SEO, video, social, email & SMS',
       'Store Brand Brain once — auto-synced everywhere',
@@ -302,7 +302,7 @@ const businessProblems: BusinessProblemItem[] = [
     category: 'Lost Media',
     painMetric: '1 Video = 40 Views',
     painTitle: 'The "Post & Pray" Content Graveyard',
-    painDescription: 'Spending thousands producing videos & podcasts, only to watch them die after one post.',
+    painDescription: 'Videos posted once with zero multi-channel reach.',
     painPoints: [
       'Costly videos & podcasts uploaded once and forgotten',
       'Manual clipping for shorts takes days of bandwidth',
@@ -313,7 +313,7 @@ const businessProblems: BusinessProblemItem[] = [
     painTakeaway: 'Expensive content abandoned without distribution.',
     solutionTitle: '1-to-15 Omnichannel Repurposer',
     solutionMetric: '15x Amplification',
-    solutionDescription: 'Paste any video link or audio to generate 15+ platform-tailored viral assets instantly.',
+    solutionDescription: 'Turn any video or audio into 15+ ready assets.',
     solutionPoints: [
       'Turn 1 video or audio link into 15+ viral assets',
       'Instant Shorts scripts, hooks, titles & timestamps',
@@ -477,29 +477,29 @@ const workflowSteps = [
     step: '01',
     icon: Brain,
     title: 'Set up your Brand Brain',
-    desc: 'Tell GrowthPilot your business, audience, tone, and goals. It remembers everything so every output is contextualized.',
+    desc: 'Save your brand voice, audience, and offer details once.',
     time: '5 min setup',
   },
   {
     step: '02',
     icon: Target,
     title: 'Pick your workflow',
-    desc: 'Choose from SEO content, keyword research, video repurpose, campaign launch, strategy audit, or any of the 12+ tools.',
+    desc: 'Choose SEO articles, keywords, video kits, or campaigns.',
     time: 'Instant',
   },
   {
     step: '03',
     icon: Sparkles,
     title: 'AI does the heavy work',
-    desc: 'The AI researches, plans, writes, optimizes, and structures — like having a full marketing team working in the background.',
+    desc: 'Researches, writes, and optimizes automatically in seconds.',
     time: '30-90 seconds',
   },
   {
     step: '04',
     icon: CheckCircle2,
     title: 'Review, tweak & ship',
-    desc: 'Get publish-ready assets. Export as HTML, Markdown, or plain text. Publish directly to WordPress. Copy and paste anywhere.',
-    time: 'You\'re in control',
+    desc: 'Export as HTML or Markdown, or publish to WordPress.',
+    time: '1-click export',
   },
 ];
 
@@ -550,7 +550,7 @@ const plans = [
     name: 'Starter',
     price: '$19',
     period: '/mo',
-    desc: 'For solo creators and small teams validating content ideas.',
+    desc: 'For solo creators and small blogs.',
     features: [
       'SEO article generation',
       'Keyword research',
@@ -565,7 +565,7 @@ const plans = [
     name: 'Growth',
     price: '$49',
     period: '/mo',
-    desc: 'For businesses that need repeatable marketing output every week.',
+    desc: 'For growing marketing teams.',
     features: [
       'Everything in Starter',
       'Video Creator Kit',
@@ -588,7 +588,7 @@ const plans = [
     name: 'Scale',
     price: '$99',
     period: '/mo',
-    desc: 'For agencies, education companies, and content teams at scale.',
+    desc: 'For agencies and larger teams.',
     features: [
       'Everything in Growth',
       'Unlimited workflows',
@@ -608,39 +608,39 @@ const plans = [
 const faqs = [
   {
     q: 'What exactly is GrowthPilot AI?',
-    a: 'GrowthPilot AI is an AI-powered growth workspace. It combines SEO content creation, keyword research, trend intelligence, video repurposing, campaign planning, and marketing asset generation — all in one platform. Think of it as your AI growth team.',
+    a: 'An all-in-one AI growth workspace for SEO articles, keyword research, trend tracking, video repurposing, and multi-channel campaigns.',
   },
   {
     q: 'Is this just another AI writing tool?',
-    a: 'No. GrowthPilot AI is built for marketing execution, not just writing. It does keyword research, SEO audits, video repurposing, campaign planning, landing page copy, email sequences, SMS, social posts, and strategy audits. Writing is just one of 12+ workflows.',
+    a: 'No. Beyond writing, it handles keyword research, 76+ SEO checks, video repurposing, campaign planning, social/email/SMS copy, and strategy audits.',
   },
   {
     q: 'Will the output feel generic?',
-    a: 'The Brand Brain feature stores your business context, audience, tone, proof points, and positioning. Every output is generated with your specific context — so it reads like your team wrote it, not a generic AI.',
+    a: 'Brand Brain stores your audience, tone, offers, and positioning once so every asset stays consistent with your brand.',
   },
   {
     q: 'Does it support Bangla and English?',
-    a: 'Yes. GrowthPilot AI is tuned for both Bangla and English content and campaigns. This makes it especially powerful for Bangladesh-focused businesses that need to create content in both languages.',
+    a: 'Yes. Both Bangla and English are supported across SEO articles and marketing campaigns.',
   },
   {
     q: 'Can it work for my industry?',
-    a: 'It works for ecommerce, B2B, B2C, IT, SaaS, education, creator businesses, agencies, and service companies. The workflows are designed to be industry-agnostic but context-aware through Brand Brain.',
+    a: 'Yes — ecommerce, B2B, SaaS, IT, education, creators, and agencies all tailor outputs through Brand Brain.',
   },
   {
     q: 'How does the Video Creator Kit work?',
-    a: 'Paste a YouTube URL or upload audio. The AI transcribes and analyzes the content, then generates titles, descriptions, chapter breakdowns, timestamps, hooks, shorts scripts, quotes, and thumbnail concept ideas.',
+    a: 'Paste a YouTube link or upload audio to generate titles, descriptions, chapters, timestamps, hooks, and shorts scripts.',
   },
   {
     q: 'Can I publish directly to WordPress?',
-    a: 'Yes. GrowthPilot AI has built-in WordPress integration. You can publish articles directly from the platform without copy-pasting. Your formatting, headings, and meta tags are preserved.',
+    a: 'Yes. Connect WordPress once and publish formatted articles with headings and meta tags directly.',
   },
   {
     q: 'What AI models does it use?',
-    a: 'GrowthPilot AI uses Google Gemini and Anthropic Claude for different workflows, selecting the best model for each task. You get the best of both worlds without managing API keys.',
+    a: 'GrowthPilot AI automatically routes tasks across Google Gemini and Anthropic Claude — no API keys needed.',
   },
   {
     q: 'Is there a free trial?',
-    a: 'Yes. Every new account gets 7 days of free access — no credit card required. You can try every tool and workflow before deciding on a plan.',
+    a: 'Yes. Every new account includes 7 days of full access with no credit card required.',
   },
 ];
 
@@ -845,9 +845,9 @@ export default function LandingPage() {
               {/* Subheadline */}
               <motion.p
                 variants={fadeUp}
-                className="mt-7 max-w-2xl mx-auto text-base leading-8 text-neutral-700 dark:text-neutral-200 font-medium sm:text-lg lg:text-xl lg:leading-9 drop-shadow-none dark:drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]"
+                className="mt-6 max-w-xl mx-auto text-base leading-7 text-neutral-700 dark:text-neutral-200 font-medium sm:text-lg lg:leading-8 drop-shadow-none dark:drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]"
               >
-                GrowthPilot AI is your all-in-one workspace for SEO content, keyword research, trend intelligence, video repurposing, and campaign assets — powered by AI that understands your brand.
+                One AI workspace for SEO, keyword research, trend tracking, video repurposing, and campaigns.
               </motion.p>
 
               {/* CTAs */}
@@ -945,10 +945,6 @@ export default function LandingPage() {
                       bleed money & fail to rank.
                     </span>
                   </h2>
-
-                  <p className="mt-2 text-neutral-600 dark:text-neutral-400 max-w-2xl mx-auto text-xs sm:text-sm leading-relaxed">
-                    Scroll to glide through each bottleneck vs. GrowthPilot AI side-by-side.
-                  </p>
                 </div>
 
                 {/* Step Selector & Continuous Scroll Progress */}
@@ -1057,10 +1053,6 @@ export default function LandingPage() {
                                   ))}
                                 </ul>
                               </div>
-
-                              <div className="mt-5 pt-3.5 border-t border-neutral-200/80 dark:border-white/[0.06] flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-500 font-medium">
-                                <span>{item.painTakeaway}</span>
-                              </div>
                             </div>
 
                             {/* Right Side: Highlighted GrowthPilot Solution Panel */}
@@ -1095,13 +1087,6 @@ export default function LandingPage() {
                                     </li>
                                   ))}
                                 </ul>
-                              </div>
-
-                              <div className="relative z-10 mt-5 pt-3.5 border-t border-[#FF5533]/20 dark:border-white/15 flex items-center justify-between gap-3 text-[11px] text-[#9a2b13] dark:text-white/85 font-semibold">
-                                <span>{item.solutionTakeaway}</span>
-                                <span className="hidden md:inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider opacity-75 shrink-0">
-                                  {idx < businessProblems.length - 1 ? 'Scroll →' : 'Done ✓'}
-                                </span>
                               </div>
                             </div>
                           </div>
@@ -1177,9 +1162,6 @@ export default function LandingPage() {
                   Save time, Grow Faster.
                 </span>
               </motion.h2>
-              <motion.p variants={fadeUp} className="mt-2 text-neutral-600 dark:text-neutral-300 max-w-2xl mx-auto text-xs sm:text-sm leading-relaxed">
-                Stop juggling disconnected AI chat tabs. Access 12+ structured marketing workflows in one unified workspace to eliminate manual execution and scale your business faster.
-              </motion.p>
             </motion.div>
 
             {/* Interactive Stage: Half-Circle Flush at Left 0 + 3-Suite Carousel + Blurred Stacked Cards */}
@@ -1511,14 +1493,15 @@ export default function LandingPage() {
               );
             })()}
 
-            {/* Scroll Sequence Indicator */}
-            <div className="mt-3 sm:mt-4 flex items-center justify-center gap-4 text-center relative z-10">
+            {/* Suite Dots Indicator */}
+            <div className="mt-3 sm:mt-4 flex items-center justify-center relative z-10">
               <div className="flex items-center gap-2">
                 {featureCategories.map((c) => (
                   <button
                     key={c.id}
+                    aria-label={c.badge}
                     onClick={() => selectSuiteCategory(c.id)}
-                    className={`transition-all duration-300 rounded-full ${
+                    className={`transition-all duration-300 rounded-full cursor-pointer ${
                       activeCategory === c.id
                         ? 'w-7 h-2 bg-gradient-to-r from-[#FF473A] to-[#FF8526] shadow-[0_0_8px_rgba(255,85,51,0.6)]'
                         : 'w-2 h-2 bg-neutral-300 dark:bg-white/20 hover:bg-neutral-400 dark:hover:bg-white/40'
@@ -1526,9 +1509,6 @@ export default function LandingPage() {
                   />
                 ))}
               </div>
-              <span className="text-[11px] font-mono text-neutral-500 dark:text-neutral-400 tracking-wider hidden sm:inline-block">
-                Scroll down or click tabs to explore suites
-              </span>
             </div>
           </div>
         </section>
@@ -1645,9 +1625,6 @@ export default function LandingPage() {
                   minutes
                 </span>
               </motion.h2>
-              <motion.p variants={fadeUp} className="mt-3 text-neutral-600 dark:text-neutral-300 max-w-xl mx-auto text-xs sm:text-base leading-relaxed">
-                Real time savings from real marketing tasks. This is not hypothetical — these are actual workflow comparisons.
-              </motion.p>
             </motion.div>
 
             {/* Glassmorphic Obsidian Comparison Table Card */}
@@ -1978,9 +1955,6 @@ export default function LandingPage() {
                   usually ask
                 </span>
               </motion.h2>
-              <motion.p variants={fadeUp} className="mt-4 text-neutral-600 dark:text-neutral-300 text-sm sm:text-base leading-relaxed">
-                Everything you need to know about GrowthPilot AI workflows, setup, and how it automates your weekly marketing execution.
-              </motion.p>
 
               {/* Big Luminous Question Mark Visual Card */}
               <motion.div
@@ -2011,7 +1985,7 @@ export default function LandingPage() {
                   </div>
 
                   <p className="mt-2 text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-                    Still have questions or need custom onboarding?
+                    Need help getting started?
                   </p>
 
                   <a
@@ -2110,8 +2084,8 @@ export default function LandingPage() {
                     </span>
                     ?
                   </h2>
-                  <p className="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">
-                    12+ AI tools. SEO, content, video, campaigns, and strategy — all in one workspace. Start with the 7-day free trial and see the difference in your first session.
+                  <p className="mt-3 max-w-xl text-sm leading-7 text-muted-foreground">
+                    Start your 7-day free trial and see the workflow in action.
                   </p>
                 </div>
               </div>
@@ -2173,10 +2147,10 @@ export default function LandingPage() {
               <BrandLogo href="/" imgClassName="h-8 w-auto" />
             </div>
             <p className="max-w-xs text-sm leading-7 text-muted-foreground">
-              AI-powered workspace for SEO content, keyword research, trend intelligence, video repurposing, and campaign assets.
+              All-in-one AI workspace for SEO, video repurposing, and growth campaigns.
             </p>
             <p className="mt-4 text-xs text-muted-foreground/60">
-              Bangla + English • Gemini + Claude powered
+              Bangla &amp; English supported
             </p>
           </div>
 
