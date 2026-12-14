@@ -346,7 +346,14 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
     }
   }, []);
 
-  const isSeoActive = seoHrefs.includes(pathname);
+  const isSeoItemActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const isSeoActive = seoHrefs.some((href) => isSeoItemActive(href));
+
+  useEffect(() => {
+    if (isSeoActive) {
+      setSeoOpen(true);
+    }
+  }, [isSeoActive]);
 
   const logout = async () => {
     if (isSupabaseConfigured()) {
@@ -458,12 +465,16 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
                 className={cn(
                   "flex items-center rounded-lg transition-all cursor-pointer",
                   isCollapsed ? "lg:justify-center lg:h-10 lg:w-10 lg:mx-auto" : "w-full gap-3 px-3 py-2",
-                  isSeoActive ? "bg-primary text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  isSeoActive
+                    ? seoOpen && !isCollapsed
+                      ? "bg-orange-50 text-[#d93818] border border-orange-500/25 dark:bg-primary/15 dark:text-[#ff8547] dark:border-primary/30"
+                      : "bg-primary text-white shadow-sm"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
               >
-                <Zap size={20} />
+                <Zap size={20} className="shrink-0" />
                 <span className={cn(
-                  "font-medium text-sm",
+                  "font-medium text-sm truncate",
                   isCollapsed ? "lg:hidden" : "block"
                 )}>
                   SEO Workspace
@@ -487,7 +498,7 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
                     <div key={section.title} className="space-y-1">
                       <h3 className="px-3 text-[10px] font-bold text-muted-foreground/60 tracking-[0.1em] mb-2">{section.title}</h3>
                       {section.items.map((item) => {
-                        const isActive = pathname === item.href;
+                        const isActive = isSeoItemActive(item.href);
                         return (
                           <Link
                             key={item.href}
@@ -495,11 +506,11 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
                             onClick={() => setIsOpen(false)}
                             className={cn(
                               "flex items-center gap-3 px-3 py-2 rounded-lg transition-all group relative",
-                              isActive ? "bg-primary/95 text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                              isActive ? "bg-primary text-white shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground"
                             )}
                           >
-                            <item.icon size={18} />
-                            <span className="font-medium text-[13px]">{item.label}</span>
+                            <item.icon size={18} className="shrink-0" />
+                            <span className="font-medium text-[13px] truncate">{item.label}</span>
                             {item.tag && (
                               <span className={cn(
                                 "ml-auto text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0",
@@ -530,12 +541,12 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
                 className={cn(
                   "flex items-center rounded-lg transition-all group relative",
                   isCollapsed ? "lg:justify-center lg:h-10 lg:w-10 lg:mx-auto" : "gap-3 px-3 py-2",
-                  pathname === "/dashboard/website-analyzer" ? "bg-primary text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  pathname === "/dashboard/website-analyzer" ? "bg-primary text-white shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
               >
-                <Globe size={18} />
+                <Globe size={18} className="shrink-0" />
                 <span className={cn(
-                  "font-medium text-[13px]",
+                  "font-medium text-[13px] truncate",
                   isCollapsed ? "lg:hidden" : "block"
                 )}>
                   Website Analyzer
@@ -563,7 +574,8 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
                 </h3>
                 {group.items.map((item) => {
                   const [baseHref, query] = item.href.split('?');
-                  const isActive = pathname === baseHref && !query;
+                  const hasHash = item.href.includes('#');
+                  const isActive = !query && !hasHash && pathname === baseHref;
                   return (
                     <Link
                       key={item.href}
@@ -573,10 +585,10 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
                       className={cn(
                         "flex items-center rounded-lg transition-all group relative",
                         isCollapsed ? "lg:justify-center lg:h-10 lg:w-10 lg:mx-auto" : "gap-3 px-3 py-2",
-                        isActive ? "bg-primary text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                        isActive ? "bg-primary text-white shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground"
                       )}
                     >
-                      <item.icon size={18} />
+                      <item.icon size={18} className="shrink-0" />
                       <span className={cn(
                         "font-medium text-[13px] truncate",
                         isCollapsed ? "lg:hidden" : "block"
