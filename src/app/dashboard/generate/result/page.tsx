@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import {
   CheckCircle2, XCircle, Copy, Download, ArrowLeft,
   FileText, Link2, Image as ImageIcon, Code2, ExternalLink,
-  Globe, Share2, RefreshCw, Briefcase, MessageCircle
+  Globe, Share2, RefreshCw, Briefcase, MessageCircle, Sparkles
 } from 'lucide-react';
 import { getWritingMode } from '@/lib/writing-modes';
 import { copyTextSafely } from '@/lib/clipboard';
@@ -398,17 +398,14 @@ export default function ResultPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 sm:mb-8 gap-4">
         <div className="flex items-start sm:items-center gap-3 sm:gap-4">
           <button onClick={() => router.push('/dashboard/generate')}
-            className="flex items-center gap-1.5 text-white/40 hover:text-white transition-colors text-xs sm:text-sm shrink-0 pt-1 sm:pt-0">
+            className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors text-xs sm:text-sm shrink-0 pt-1 sm:pt-0 cursor-pointer">
             <ArrowLeft size={16} /> Back
           </button>
           <div className="min-w-0">
-            <h1 className="text-lg sm:text-xl font-black break-words">{data.seo_title}</h1>
-            <p className="text-xs text-white/40 mt-0.5">Keyword: <span className="text-[#FF5533]">{keyword}</span> | {data.word_count} words | {currentMode}</p>
-            {data.generation_settings?.writing_model && (
-              <p className="text-[10px] text-emerald-400/80 mt-1">
-                {data.generation_settings.provider} writing: {data.generation_settings.writing_model} | Current as of {data.generation_settings.current_as_of}
-              </p>
-            )}
+            <h1 className="text-lg sm:text-xl font-black text-foreground break-words">{data.seo_title}</h1>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Keyword: <span className="font-semibold text-[#FF5533]">{keyword}</span> · {data.word_count} words · {currentMode}
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-2 sm:gap-3 flex-wrap sm:flex-nowrap">
@@ -420,55 +417,74 @@ export default function ResultPage() {
             {publishing ? 'Publishing...' : publishStatus === 'success' ? 'Published as Draft' : 'Publish to WordPress'}
           </button>
           <button onClick={generateSocial} disabled={generatingSocial}
-            className="flex-1 sm:flex-none justify-center flex items-center gap-2 px-3.5 sm:px-4 py-2.5 bg-orange-500/10 border border-orange-500/30 text-[#FF5533] rounded-xl text-xs font-bold hover:bg-[#FF5533] hover:text-white transition-all disabled:opacity-50">
+            className="flex-1 sm:flex-none justify-center flex items-center gap-2 px-3.5 sm:px-4 py-2.5 bg-orange-500/10 border border-orange-500/30 text-[#FF5533] rounded-xl text-xs font-bold hover:bg-[#FF5533] hover:text-white transition-all disabled:opacity-50 cursor-pointer">
             {generatingSocial ? <RefreshCw size={13} className="animate-spin" /> : <Share2 size={13} />} Social Snippets
           </button>
         </div>
       </div>
 
-      <div className="mb-6 p-4 bg-white/[0.03] border border-white/[0.07] rounded-2xl">
-        <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
-          <div>
-            <p className="text-sm font-bold">Copy & Download Article</p>
-            <p className="text-[11px] text-white/40 mt-0.5">Export clean text, web HTML, Markdown or Microsoft Word files.</p>
+      <div className="mb-6 p-5 sm:p-6 bg-card border border-border rounded-2xl shadow-xs">
+        <div className="flex items-center justify-between gap-6">
+          <div className="flex-1 min-w-0 space-y-4">
+            <div>
+              <p className="text-sm font-bold text-foreground">Copy &amp; Download Article</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Export clean text, web HTML, Markdown or Microsoft Word files.</p>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <a href="#" download={`${exportFileName}.txt`}
+                onClick={event => prepareDownload(event, new Blob([plainTextArticle()], { type: 'text/plain;charset=utf-8' }), 'txt')}
+                className="flex items-center gap-2 px-3.5 py-2.5 bg-muted/50 border border-border rounded-xl text-xs font-bold text-foreground hover:border-[#FF5533]/40 hover:bg-orange-500/10 transition-all">
+                <Download size={13} /> Plain Text (.txt)
+              </a>
+              <a href="#" download={`${exportFileName}.html`}
+                onClick={event => prepareDownload(event, new Blob([buildArticleHtml(exportArticle)], { type: 'text/html;charset=utf-8' }), 'html')}
+                className="flex items-center gap-2 px-3.5 py-2.5 bg-muted/50 border border-border rounded-xl text-xs font-bold text-foreground hover:border-[#FF5533]/40 hover:bg-orange-500/10 transition-all">
+                <Download size={13} /> HTML (.html)
+              </a>
+              <a href="#" download={`${exportFileName}.docx`}
+                onClick={event => prepareDownload(event, buildDocx(exportArticle), 'docx')}
+                className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-[#FF473A] via-[#FF622E] to-[#FF8526] hover:from-[#FF5547] hover:to-[#FF9036] rounded-xl text-xs font-bold hover:scale-[1.02] transition-all shadow-lg shadow-[#FF5533]/25 text-white">
+                <Download size={13} /> Word (.docx)
+              </a>
+              <a href="#" download={`${exportFileName}.doc`}
+                onClick={event => prepareDownload(event, new Blob([buildWordHtmlDocument(exportArticle)], { type: 'application/msword;charset=utf-8' }), 'doc')}
+                className="flex items-center gap-2 px-3.5 py-2.5 bg-muted/50 border border-border rounded-xl text-xs font-bold text-foreground hover:border-[#FF5533]/40 hover:bg-orange-500/10 transition-all">
+                <Download size={13} /> Word (.doc)
+              </a>
+              <a href="#" download={`${exportFileName}.md`}
+                onClick={event => prepareDownload(event, new Blob([articleToMarkdown(data.article_html)], { type: 'text/markdown;charset=utf-8' }), 'md')}
+                className="flex items-center gap-2 px-3.5 py-2.5 bg-muted/50 border border-border rounded-xl text-xs font-bold text-foreground hover:border-[#FF5533]/40 hover:bg-orange-500/10 transition-all">
+                <Download size={13} /> Markdown (.md)
+              </a>
+
+              <span className="hidden sm:inline-block h-6 w-px bg-border mx-1" aria-hidden="true" />
+
+              <button onClick={() => copyText(plainTextArticle(), 'text')}
+                className="flex items-center gap-2 px-3.5 py-2.5 bg-muted/50 border border-border rounded-xl text-xs font-bold text-foreground hover:border-[#FF5533]/40 hover:bg-orange-500/10 transition-all cursor-pointer">
+                <Copy size={13} /> {copied === 'text' ? 'Text Copied!' : copyError === 'text' ? 'Copy blocked' : 'Copy Text'}
+              </button>
+              <button onClick={() => copyText(data.article_html, 'html')}
+                className="flex items-center gap-2 px-3.5 py-2.5 bg-muted/50 border border-border rounded-xl text-xs font-bold text-foreground hover:border-[#FF5533]/40 hover:bg-orange-500/10 transition-all cursor-pointer">
+                <Code2 size={13} /> {copied === 'html' ? 'HTML Copied!' : copyError === 'html' ? 'Copy blocked' : 'Copy HTML'}
+              </button>
+            </div>
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <button onClick={() => copyText(plainTextArticle(), 'text')}
-              className="flex items-center gap-2 px-3.5 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs font-bold hover:bg-white/10 transition-all">
-              <Copy size={13} /> {copied === 'text' ? 'Text Copied!' : copyError === 'text' ? 'Copy blocked' : 'Copy Text'}
-            </button>
-            <button onClick={() => copyText(data.article_html, 'html')}
-              className="flex items-center gap-2 px-3.5 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs font-bold hover:bg-white/10 transition-all">
-              <Code2 size={13} /> {copied === 'html' ? 'HTML Copied!' : copyError === 'html' ? 'Copy blocked' : 'Copy HTML'}
-            </button>
+
+          <div className="hidden lg:flex items-center justify-center shrink-0 pr-2" aria-hidden="true">
+            <div className="relative w-24 h-24 rounded-2xl border border-orange-500/20 bg-gradient-to-br from-orange-500/15 via-amber-500/5 to-transparent flex items-center justify-center shadow-inner">
+              <div className="absolute inset-2 rounded-xl bg-gradient-to-br from-[#FF5533]/10 to-transparent blur-md" />
+              <div className="relative w-12 h-12 rounded-xl bg-card border border-border shadow-md flex items-center justify-center text-[#FF5533]">
+                <FileText size={24} strokeWidth={2} />
+              </div>
+              <div className="absolute -top-1.5 -right-1.5 w-7 h-7 rounded-lg bg-gradient-to-br from-[#FF473A] to-[#FF8526] text-white shadow-md shadow-[#FF5533]/30 flex items-center justify-center">
+                <Download size={13} strokeWidth={2.4} />
+              </div>
+              <div className="absolute -bottom-1.5 -left-1.5 w-6 h-6 rounded-lg bg-card border border-border text-amber-500 shadow-sm flex items-center justify-center">
+                <Sparkles size={11} />
+              </div>
+            </div>
           </div>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <a href="#" download={`${exportFileName}.txt`}
-            onClick={event => prepareDownload(event, new Blob([plainTextArticle()], { type: 'text/plain;charset=utf-8' }), 'txt')}
-            className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs font-bold hover:border-[#FF5533]/40 hover:bg-orange-500/10 transition-all">
-            <Download size={13} /> Plain Text (.txt)
-          </a>
-          <a href="#" download={`${exportFileName}.html`}
-            onClick={event => prepareDownload(event, new Blob([buildArticleHtml(exportArticle)], { type: 'text/html;charset=utf-8' }), 'html')}
-            className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs font-bold hover:border-[#FF5533]/40 hover:bg-orange-500/10 transition-all">
-            <Download size={13} /> HTML (.html)
-          </a>
-          <a href="#" download={`${exportFileName}.docx`}
-            onClick={event => prepareDownload(event, buildDocx(exportArticle), 'docx')}
-            className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-[#FF473A] via-[#FF622E] to-[#FF8526] hover:from-[#FF5547] hover:to-[#FF9036] rounded-xl text-xs font-bold hover:scale-105 transition-all shadow-lg shadow-[#FF5533]/25 text-white">
-            <Download size={13} /> Word (.docx)
-          </a>
-          <a href="#" download={`${exportFileName}.doc`}
-            onClick={event => prepareDownload(event, new Blob([buildWordHtmlDocument(exportArticle)], { type: 'application/msword;charset=utf-8' }), 'doc')}
-            className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs font-bold hover:border-[#FF5533]/40 hover:bg-orange-500/10 transition-all">
-            <Download size={13} /> Word (.doc)
-          </a>
-          <a href="#" download={`${exportFileName}.md`}
-            onClick={event => prepareDownload(event, new Blob([articleToMarkdown(data.article_html)], { type: 'text/markdown;charset=utf-8' }), 'md')}
-            className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs font-bold hover:border-[#FF5533]/40 hover:bg-orange-500/10 transition-all">
-            <Download size={13} /> Markdown (.md)
-          </a>
         </div>
       </div>
 
