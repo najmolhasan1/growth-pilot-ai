@@ -75,15 +75,17 @@ export async function GET(request: Request) {
     const tagRes = await supabase
       .from('trend_bookmarks')
       .select('*')
-      .eq('trend_payload->>_owner_user_id', auth.userId)
       .order('created_at', { ascending: false })
-      .limit(100);
+      .limit(200);
 
     if (!tagRes.error && tagRes.data) {
-      for (const row of tagRes.data) {
-        const mapped = mapBookmark(row as Record<string, unknown>);
-        bookmarks.push(mapped);
-        if (mapped.link) seenLinks.add(String(mapped.link));
+      for (const row of tagRes.data as Array<Record<string, unknown>>) {
+        const payload = (row.trend_payload || {}) as Record<string, unknown>;
+        if (payload._owner_user_id === auth.userId) {
+          const mapped = mapBookmark(row);
+          bookmarks.push(mapped);
+          if (mapped.link) seenLinks.add(String(mapped.link));
+        }
       }
     }
   }

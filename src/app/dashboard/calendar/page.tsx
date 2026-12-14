@@ -38,13 +38,14 @@ export default function ContentCalendar() {
       if (!cancelled && mem.data) {
         setScheduledPosts(mem.data);
       }
-      if (mem.isFresh && mem.data) return;
+      if (mem.isFresh && mem.data && mem.data.length > 0) return;
 
       if (auth.accessToken) {
         const cloud = await fetchWithWorkspaceCache({
           userId: auth.userId,
           resource: 'content_schedule',
           localBaseKey: 'content_schedule',
+          preserveNonEmptyLocal: true,
           fetcher: async () => {
             const res = await fetchWorkspaceData<ScheduledPost[]>('content_schedule', auth.accessToken);
             return Array.isArray(res) ? res : [];

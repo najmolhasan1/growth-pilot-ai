@@ -81,15 +81,38 @@ export function getCachedResource<T>(
 
 /**
  * Saves data to both in-memory cache and optionally user-scoped localStorage.
+ * Prevents wiping existing non-empty local data when background prefetch returns an empty array.
  */
 export function setCachedResource<T>(
   userId: string | null | undefined,
   resource: WorkspaceResourceKey,
   data: T,
-  localBaseKey?: string
+  localBaseKey?: string,
+  options?: { preserveNonEmptyLocal?: boolean }
 ): void {
   const key = makeKey(userId, resource);
-  memoryCache.set(key, { data, updatedAt: Date.now() });
+  const isEmptyArray = Array.isArray(data) && data.length === 0;
+
+  if (options?.preserveNonEmptyLocal && isEmptyArray && typeof window !== 'undefined' && localBaseKey) {
+    try {
+      const existingRaw = localStorage.getItem(getUserStorageKey(localBaseKey, userId));
+      if (existingRaw) {
+        const existingParsed = JSON.parse(existingRaw);
+        if (Array.isArray(existingParsed) && existingParsed.length > 0) {
+          // Do not overwrite existing local items with an empty background prefetch response
+          return;
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  memoryCache.set(key, {
+    data,
+    // Never mark an empty array prefetch as fresh so explicit page visits still verify DB/local drafts
+    updatedAt: options?.preserveNonEmptyLocal && isEmptyArray ? 0 : Date.now(),
+  });
 
   if (typeof window !== 'undefined' && localBaseKey) {
     try {
@@ -108,6 +131,7 @@ export async function fetchWithWorkspaceCache<T>(options: {
   resource: WorkspaceResourceKey;
   fetcher: () => Promise<T>;
   localBaseKey?: string;
+  preserveNonEmptyLocal?: boolean;
 }): Promise<T> {
   const key = makeKey(options.userId, options.resource);
   const existing = inFlightMap.get(key);
@@ -118,7 +142,9 @@ export async function fetchWithWorkspaceCache<T>(options: {
   const promise = options
     .fetcher()
     .then((result) => {
-      setCachedResource(options.userId, options.resource, result, options.localBaseKey);
+      setCachedResource(options.userId, options.resource, result, options.localBaseKey, {
+        preserveNonEmptyLocal: options.preserveNonEmptyLocal,
+      });
       return result;
     })
     .finally(() => {
@@ -142,12 +168,13 @@ export function prefetchUserWorkspace(userId: string | null, accessToken: string
 
   const headers = { Authorization: `Bearer ${accessToken}` };
 
-  // Warm summary articles
+  // Warm summary articles without wiping pending local drafts
   if (!getCachedResource(userId, 'articles', undefined, DEFAULT_TTL_MS).isFresh) {
     void fetchWithWorkspaceCache({
       userId,
       resource: 'articles',
       localBaseKey: 'generated_articles',
+      preserveNonEmptyLocal: true,
       fetcher: async () => {
         const res = await fetch('/api/articles?summary=1', { headers });
         const json = await res.json();
@@ -192,6 +219,7 @@ export function prefetchUserWorkspace(userId: string | null, accessToken: string
       userId,
       resource: 'keyword_reports',
       localBaseKey: 'hero_keyword_reports',
+      preserveNonEmptyLocal: true,
       fetcher: async () => {
         const res = await fetch('/api/keyword-reports', { headers });
         const json = await res.json();
@@ -203,6 +231,7 @@ export function prefetchUserWorkspace(userId: string | null, accessToken: string
       userId,
       resource: 'trend_bookmarks',
       localBaseKey: 'hero_bookmarks',
+      preserveNonEmptyLocal: true,
       fetcher: async () => {
         const res = await fetch('/api/trend-bookmarks', { headers });
         const json = await res.json();
@@ -225,6 +254,7 @@ export function prefetchUserWorkspace(userId: string | null, accessToken: string
       userId,
       resource: 'marketing_assets',
       localBaseKey: 'marketing_saved_assets',
+      preserveNonEmptyLocal: true,
       fetcher: async () => {
         const res = await fetch('/api/marketing-assets', { headers });
         const json = await res.json();
@@ -236,6 +266,7 @@ export function prefetchUserWorkspace(userId: string | null, accessToken: string
       userId,
       resource: 'content_schedule',
       localBaseKey: 'content_schedule',
+      preserveNonEmptyLocal: true,
       fetcher: async () => {
         const res = await fetch('/api/workspace?key=content_schedule', { headers });
         const json = await res.json();

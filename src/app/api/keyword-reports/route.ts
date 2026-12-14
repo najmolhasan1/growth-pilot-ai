@@ -50,19 +50,21 @@ export async function GET(request: Request) {
     const tagRes = await supabase
       .from('keyword_reports')
       .select('*')
-      .eq('report->>_owner_user_id', auth.userId)
       .order('created_at', { ascending: false })
-      .limit(30);
+      .limit(200);
 
     if (!tagRes.error && tagRes.data) {
-      for (const row of tagRes.data) {
-        collected.push({
-          id: String(row.id),
-          keyword: String(row.topic),
-          date: row.created_at ? new Date(row.created_at).toLocaleString() : '',
-          createdAt: row.created_at,
-          data: row.report,
-        });
+      for (const row of tagRes.data as Array<Record<string, unknown>>) {
+        const rep = (row.report || {}) as Record<string, unknown>;
+        if (rep._owner_user_id === auth.userId) {
+          collected.push({
+            id: String(row.id),
+            keyword: String(row.topic),
+            date: row.created_at ? new Date(String(row.created_at)).toLocaleString() : '',
+            createdAt: String(row.created_at || ''),
+            data: row.report,
+          });
+        }
       }
     }
   }

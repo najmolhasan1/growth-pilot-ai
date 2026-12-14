@@ -141,6 +141,15 @@ function withOwnerSettings(settings: unknown, userId: string) {
   return { owner_user_id: userId };
 }
 
+function getOwnerFromSettings(row: Record<string, unknown>): string | null {
+  const gs = row.generation_settings;
+  if (gs && typeof gs === 'object' && !Array.isArray(gs)) {
+    const owner = (gs as Record<string, unknown>).owner_user_id;
+    return typeof owner === 'string' && owner ? owner : null;
+  }
+  return null;
+}
+
 export async function GET(request: Request) {
   const auth = await getRequestUserId(request);
   if (!auth.userId) {
@@ -154,25 +163,15 @@ export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const summaryOnly = searchParams.get('summary') === '1';
-  const articleColumns = summaryOnly
-    ? 'id,user_id,keyword,mode,mode_name,language,seo_title,slug,word_count,status,created_at'
-    : '*';
-  const fallbackColumns = summaryOnly
-    ? 'id,keyword,mode,mode_name,language,seo_title,slug,word_count,status,generation_settings,created_at'
-    : '*';
-  const assetColumns = summaryOnly
-    ? 'id,user_id,tool,title,language,inputs,created_at'
-    : '*';
 
   const isAdmin = auth.user?.user_metadata?.role === 'admin';
   const collected: ReturnType<typeof toArticleSummary>[] = [];
 
   // 1. Primary `articles` table — strictly isolated by user_id
-  let query = supabase.from('articles').select(articleColumns);
+  // Keep `select('*')` to never crash with 42703 if optional columns don't exist in older schemas
+  let query = supabase.from('articles').select('*');
   if (isAdmin) {
-    query = query.or(
-      `user_id.eq.${auth.userId},and(user_id.is.null,generation_settings->>owner_user_id.is.null)`
-    );
+    query = query.or(`user_id.eq.${auth.userId},user_id.is.null`);
   } else {
     query = query.eq('user_id', auth.userId);
   }
@@ -180,30 +179,36 @@ export async function GET(request: Request) {
   const primaryRes = await query.order('created_at', { ascending: false }).limit(100);
 
   if (!primaryRes.error && primaryRes.data) {
-    collected.push(
-      ...(primaryRes.data as unknown as Record<string, unknown>[]).map((row) =>
-        toArticleSummary(row, summaryOnly)
-      )
-    );
+    for (const row of primaryRes.data as Record<string, unknown>[]) {
+      const tagOwner = getOwnerFromSettings(row);
+      const rowUserId = row.user_id ? String(row.user_id) : null;
+      // Guarantee strict isolation: never expose another user's tagged fallback row
+      if (rowUserId && rowUserId !== auth.userId) continue;
+      if (!rowUserId && tagOwner && tagOwner !== auth.userId) continue;
+      collected.push(toArticleSummary(row, summaryOnly));
+    }
   } else if (isMissingColumnError(primaryRes.error)) {
-    // Unmigrated articles table without user_id column — filter strictly via generation_settings.owner_user_id
+    // Unmigrated table without user_id column — filter strictly in JS via generation_settings.owner_user_id
     const tagRes = await supabase
       .from('articles')
-      .select(fallbackColumns)
-      .eq('generation_settings->>owner_user_id', auth.userId)
+      .select('*')
       .order('created_at', { ascending: false })
-      .limit(100);
+      .limit(200);
 
     if (!tagRes.error && tagRes.data) {
-      collected.push(
-        ...(tagRes.data as unknown as Record<string, unknown>[]).map((row) =>
-          toArticleSummary(row, summaryOnly)
-        )
-      );
+      for (const row of tagRes.data as Record<string, unknown>[]) {
+        const tagOwner = getOwnerFromSettings(row);
+        if (tagOwner === auth.userId || (isAdmin && !tagOwner)) {
+          collected.push(toArticleSummary(row, summaryOnly));
+        }
+      }
     }
   }
 
-  // 2. Resilient fallback articles stored in marketing_assets (when articles table had schema errors)
+  // 2. Resilient fallback articles stored in marketing_assets
+  const assetColumns = summaryOnly
+    ? 'id,user_id,tool,title,language,inputs,created_at'
+    : '*';
   const assetRes = await supabase
     .from('marketing_assets')
     .select(assetColumns)
@@ -288,8 +293,6 @@ export async function POST(request: Request) {
     .select('*')
     .single();
 
-  // If `user_id` column does not exist yet on unmigrated DB, retry WITHOUT `user_id`
-  // while keeping `generation_settings.owner_user_id` strictly set to auth.userId!
   if (error && isMissingColumnError(error, 'user_id')) {
     delete insertData.user_id;
     const retry = await supabase
@@ -301,7 +304,6 @@ export async function POST(request: Request) {
     error = retry.error;
   }
 
-  // If `articles` table itself is missing or has another schema mismatch, persist safely per-user in `marketing_assets`
   if (error) {
     const assetInsert = await supabase
       .from('marketing_assets')
@@ -370,15 +372,19 @@ export async function DELETE(request: Request) {
 
   let { error } = await query;
   if (error && isMissingColumnError(error, 'user_id')) {
-    let tagDelete = supabase.from('articles').delete().eq('id', id);
-    if (!isAdmin) {
-      tagDelete = tagDelete.eq('generation_settings->>owner_user_id', auth.userId);
+    const check = await supabase.from('articles').select('*').eq('id', id).maybeSingle();
+    const row = check.data as Record<string, unknown> | null;
+    if (row) {
+      const owner = getOwnerFromSettings(row);
+      if (isAdmin || owner === auth.userId) {
+        const delRes = await supabase.from('articles').delete().eq('id', id);
+        error = delRes.error;
+      }
+    } else {
+      error = null;
     }
-    const retry = await tagDelete;
-    error = retry.error;
   }
 
-  // Also clean up from fallback marketing_assets if stored there
   let assetDelete = supabase
     .from('marketing_assets')
     .delete()

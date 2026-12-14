@@ -43,7 +43,7 @@ function CallbackContent() {
         if (sessionError) throw sessionError;
 
         if (session && isSubscribed) {
-          clearLegacyUserData();
+          clearLegacyUserData(session.user.id);
           router.replace(next);
           router.refresh();
           setTimeout(() => {
@@ -53,7 +53,7 @@ function CallbackContent() {
           // Listen for session detection from hash fragments
           const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, currentSession) => {
             if (currentSession && isSubscribed) {
-              clearLegacyUserData();
+              clearLegacyUserData(currentSession.user.id);
               subscription.unsubscribe();
               router.replace(next);
               window.location.assign(next);

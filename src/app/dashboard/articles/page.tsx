@@ -98,7 +98,7 @@ export default function MyArticles() {
 
       const memCache = getCachedResource<Article[]>(userId, 'articles');
       const hasPending = generatedStore.some((a) => a._localPending);
-      if (!forceRefresh && memCache.isFresh && memCache.data && !hasPending) {
+      if (!forceRefresh && memCache.isFresh && memCache.data && (memCache.data.length > 0 || localCombined.length === 0) && !hasPending) {
         setArticles(memCache.data);
         return;
       }
@@ -109,6 +109,7 @@ export default function MyArticles() {
             userId,
             resource: 'articles',
             localBaseKey: 'generated_articles',
+            preserveNonEmptyLocal: true,
             fetcher: async () => {
               const response = await fetch('/api/articles?summary=1', {
                 headers: { Authorization: `Bearer ${token}` },

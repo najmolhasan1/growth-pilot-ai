@@ -163,7 +163,7 @@ export default function DashboardPage() {
       // Skip network refetch if in-memory cache is still fresh (< 45s) and no pending drafts
       const memArts = getCachedResource<StoredArticleSummary[]>(currentUserId, 'articles');
       const hasPendingDraft = localSaved.some((a) => a._localPending);
-      if (memArts.isFresh && memArts.data && !hasPendingDraft) {
+      if (memArts.isFresh && memArts.data && (memArts.data.length > 0 || localSaved.length === 0) && !hasPendingDraft) {
         if (!cancelled) {
           setArticles(memArts.data);
           setLoadingArticles(false);
@@ -177,6 +177,7 @@ export default function DashboardPage() {
             userId: currentUserId,
             resource: 'articles',
             localBaseKey: 'generated_articles',
+            preserveNonEmptyLocal: true,
             fetcher: async () => {
               const response = await fetch('/api/articles?summary=1', {
                 headers: { Authorization: `Bearer ${token}` },

@@ -139,7 +139,7 @@ export default function TrendTracker() {
       if (!cancelled && memBookmarks.data && memBookmarks.data.length > 0) {
         setSavedTrends(memBookmarks.data);
       }
-      if (memBookmarks.isFresh && memBookmarks.data) return;
+      if (memBookmarks.isFresh && memBookmarks.data && memBookmarks.data.length > 0) return;
 
       try {
         if (auth.accessToken) {
@@ -147,6 +147,7 @@ export default function TrendTracker() {
             userId: auth.userId,
             resource: 'trend_bookmarks',
             localBaseKey: 'hero_bookmarks',
+            preserveNonEmptyLocal: true,
             fetcher: async () => {
               const response = await fetch('/api/trend-bookmarks', {
                 headers: { Authorization: `Bearer ${auth.accessToken}` },

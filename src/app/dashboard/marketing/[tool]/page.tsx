@@ -189,7 +189,7 @@ function ToolWorkspaceContent() {
       }
 
       if (!isSupabaseConfigured() || !auth.accessToken) return;
-      if (memProfile.isFresh && memAssets.isFresh && memProfile.data && memAssets.data) return;
+      if (memProfile.isFresh && memAssets.isFresh && memProfile.data && memAssets.data && memAssets.data.length > 0) return;
 
       try {
         const [profileRes, assetsRes] = await Promise.allSettled([

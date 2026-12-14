@@ -85,9 +85,8 @@ export default function KeywordResearch() {
       if (!cancelled && mem.data && mem.data.length > 0) {
         setSavedReports(mem.data);
       }
-      if (mem.isFresh && mem.data) return;
-
       const localReports = mem.data || [];
+      if (mem.isFresh && mem.data && mem.data.length > 0) return;
 
       try {
         if (auth.accessToken) {
@@ -95,6 +94,7 @@ export default function KeywordResearch() {
             userId: auth.userId,
             resource: 'keyword_reports',
             localBaseKey: 'hero_keyword_reports',
+            preserveNonEmptyLocal: true,
             fetcher: async () => {
               const response = await fetch('/api/keyword-reports', {
                 headers: { Authorization: `Bearer ${auth.accessToken}` },
