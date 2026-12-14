@@ -31,7 +31,6 @@ import {
   TrendingDown,
   TrendingUp,
   Video,
-  XCircle,
   Zap,
   Camera,
   Calendar,
@@ -219,116 +218,113 @@ type BusinessProblemItem = {
 const businessProblems: BusinessProblemItem[] = [
   {
     id: 'agency-bleed',
-    category: 'Agency Retainers & Cash Burn',
+    category: 'Agency Burn',
     painMetric: '-$4,500/mo Burn',
     painTitle: 'Agency & Freelancer Money Pit',
-    painDescription: 'Paying bloated monthly retainers for slow drafts that deliver flat traffic and zero direct pipeline ROI.',
+    painDescription: 'Paying bloated monthly retainers for slow drafts that deliver flat traffic and zero ROI.',
     painPoints: [
       '2–3 weeks turnaround lag for a single draft',
-      'High monthly invoices with zero revenue accountability',
+      'Bloated $4,500+/mo agency retainers & overhead',
+      'Generic outsourced writers missing your brand tone',
+      'Manual briefing, revisions & endless Slack loops',
+      'Zero direct accountability for traffic or pipeline ROI',
     ],
     painTakeaway: 'High invoices, slow turnaround, flat organic traffic.',
     solutionTitle: 'Autonomous In-House Engine',
     solutionMetric: 'Save $40,000+/yr',
-    solutionDescription: 'Execute publish-ready SEO articles & multi-channel campaigns in under 60 seconds at 95% lower cost.',
+    solutionDescription: 'Execute publish-ready SEO articles & multi-channel campaigns in under 60 seconds.',
     solutionPoints: [
-      'Publish 10x faster with unlimited runs & zero delays',
-      '100% on-brand voice via permanent Brand Brain memory',
+      'Publish-ready SEO & growth assets in < 60 seconds',
+      'Autonomous AI engine at 95% lower monthly cost',
+      'Permanent Brand Brain memory across every output',
+      'Unlimited runs with zero agency delays or retainers',
+      'Built to compound organic traffic and real pipeline',
     ],
     solutionTakeaway: '10x velocity at 5% of agency cost with Brand Brain memory.',
     icon: DollarSign,
   },
   {
     id: 'algorithm-slap',
-    category: 'Google HCU & Search Risk',
+    category: 'SEO Penalties',
     painMetric: 'De-indexing Risk',
     painTitle: 'Google HCU & Core Algorithm Penalties',
-    painDescription: 'Raw ChatGPT prompts produce low-effort slop that gets flagged and de-indexed, crashing your traffic.',
+    painDescription: 'Raw ChatGPT prompts produce low-effort slop that gets flagged and de-indexed.',
     painPoints: [
+      'Raw ChatGPT prompts flagged as low-effort AI slop',
       'Devastating traffic drops after Google Core Updates',
-      'Surface-level fluff lacking genuine EEAT authority & schema',
+      'Surface-level drafts lacking EEAT authority & intent',
+      'Missing internal link structure, schema & meta tags',
+      'No live SERP gap or competitor semantic analysis',
     ],
     painTakeaway: 'Generic AI text gets penalized by search engines.',
     solutionTitle: '76+ Semantic SEO & EEAT Engine',
     solutionMetric: '76+ SEO Checks',
-    solutionDescription: 'Engineered against 76+ on-page SEO factors and NLP clusters to rank on Page 1 and withstand algorithm updates.',
+    solutionDescription: 'Engineered against 76+ on-page SEO factors and NLP clusters to rank on Page 1.',
     solutionPoints: [
-      '76+ automated technical and on-page SEO compliance checks',
-      'Deep semantic NLP keyword clusters built for real search intent',
+      '76+ automated on-page & technical SEO checks',
+      'Deep semantic NLP keyword clusters for search intent',
+      'Structured H2/H3 outlines, FAQ schema & clean meta',
+      'Live SERP gap & Website Analyzer auto-optimization',
+      'Engineered for Page 1 authority & update resilience',
     ],
     solutionTakeaway: 'Rank on Page 1 with algorithm-proof authority.',
     icon: ShieldAlert,
   },
   {
     id: 'tool-sprawl',
-    category: 'Subscription Sprawl & Fatigue',
+    category: 'Tool Sprawl',
     painMetric: '8 Apps • $1,200/mo',
-    painTitle: '8 Fragmented Subscriptions & Lost Hours',
-    painDescription: 'Juggling 8 separate subscriptions and wasting 20+ hours a week context-switching between disconnected tabs.',
+    painTitle: 'Fragmented Subscriptions & Lost Hours',
+    painDescription: 'Juggling 8 disconnected apps and wasting 20+ hours a week context-switching.',
     painPoints: [
-      '20+ hours wasted weekly copy-pasting across disconnected tools',
-      'Every tool starts from zero and forgets your business context',
+      '8 fragmented subscriptions costing $1,200+/mo combined',
+      '20+ hours wasted weekly copy-pasting between tabs',
+      'Every separate app forgets your brand & offer context',
+      'Disconnected keyword, writing, video & social silos',
+      'Inconsistent messaging across email, SMS & ads',
     ],
     painTakeaway: 'Scattered tools, bloated bills, and constant context switching.',
-    solutionTitle: 'Single Unified Brand Brain Workplace',
+    solutionTitle: 'Single Unified Brand Brain Hub',
     solutionMetric: '1 Hub • 0 Fatigue',
-    solutionDescription: 'Replace 5+ subscriptions with 1 unified command center synchronized with your unique Brand Brain.',
+    solutionDescription: 'Replace scattered subscriptions with 1 unified command center powered by Brand Brain.',
     solutionPoints: [
-      'Store brand voice once — automatically applied everywhere',
-      'Seamless workflow from keyword research to live publishing',
+      'All-in-one suite: SEO, video, social, email & SMS',
+      'Store Brand Brain once — auto-synced everywhere',
+      'Unified flow from keyword research to WordPress',
+      'Shared asset library & content calendar in one hub',
+      'Zero context-switching across 12+ growth workflows',
     ],
     solutionTakeaway: 'One unified stack with permanent brand memory.',
     icon: Layers,
   },
   {
     id: 'video-graveyard',
-    category: 'Dead Media & Lost Distribution',
+    category: 'Lost Media',
     painMetric: '1 Video = 40 Views',
-    painTitle: 'The "Post & Pray" Creative Graveyard',
-    painDescription: 'Spending thousands producing podcasts and videos, only to post once and watch them die with 40 views.',
+    painTitle: 'The "Post & Pray" Content Graveyard',
+    painDescription: 'Spending thousands producing videos & podcasts, only to watch them die after one post.',
     painPoints: [
-      'Expensive media recordings sit neglected on hard drives',
-      'Zero bandwidth to manually cut 10+ platform-specific clips',
+      'Costly videos & podcasts uploaded once and forgotten',
+      'Manual clipping for shorts takes days of bandwidth',
+      'High-value insights trapped inside raw recordings',
+      'No viral hooks, timestamps, threads, or blog spin-offs',
+      'Zero repeatable omnichannel distribution flywheel',
     ],
     painTakeaway: 'Expensive content abandoned without distribution.',
     solutionTitle: '1-to-15 Omnichannel Repurposer',
     solutionMetric: '15x Amplification',
-    solutionDescription: 'Paste any video link or audio to instantly generate 15+ platform-tailored viral assets in seconds.',
+    solutionDescription: 'Paste any video link or audio to generate 15+ platform-tailored viral assets instantly.',
     solutionPoints: [
-      '1 raw video generates 2 weeks of multi-channel content',
-      'Viral hooks, short scripts, carousels, emails & blog posts',
+      'Turn 1 video or audio link into 15+ viral assets',
+      'Instant Shorts scripts, hooks, titles & timestamps',
+      'Auto-repurposed social posts, emails & SEO articles',
+      'Thumbnail concepts & quote cards ready in seconds',
+      '2 weeks of omnichannel content from 1 recording',
     ],
     solutionTakeaway: 'Turn 1 recording into an automated compounding pipeline.',
     icon: TrendingUp,
   },
 ];
-
-/* ── Clean Horizontal Lightning Connector Between Cards ── */
-function HorizontalLightningBeam() {
-  return (
-    <>
-      {/* Desktop Horizontal Line Connector between cards */}
-      <div className="hidden md:flex items-center justify-center relative w-12 lg:w-16 shrink-0 z-10 self-center">
-        <div className="w-full h-[2px] bg-gradient-to-r from-red-500/40 via-amber-400 to-[#FF5533] relative overflow-hidden shadow-[0_0_8px_rgba(255,170,0,0.6)]">
-          <div className="electric-runner-x" />
-        </div>
-        <div className="absolute flex h-6 w-6 items-center justify-center rounded-full border border-amber-400/60 bg-white dark:bg-[#0c0c0e] shadow-[0_0_10px_rgba(255,170,0,0.4)]">
-          <Zap size={11} className="text-amber-500 dark:text-amber-400 fill-amber-500 dark:fill-amber-400 animate-pulse" />
-        </div>
-      </div>
-
-      {/* Mobile Connector */}
-      <div className="md:hidden flex items-center justify-center my-3 relative w-full">
-        <div className="w-full h-[1.5px] bg-gradient-to-r from-red-500/40 via-amber-400 to-[#FF5533] relative overflow-hidden shadow-[0_0_6px_rgba(255,170,0,0.4)]">
-          <div className="electric-runner-x" />
-        </div>
-        <div className="absolute flex h-5 w-5 items-center justify-center rounded-full border border-amber-400/60 bg-white dark:bg-[#0c0c0e]">
-          <Zap size={9} className="text-amber-500 dark:text-amber-400 fill-amber-500 dark:fill-amber-400" />
-        </div>
-      </div>
-    </>
-  );
-}
 
 
 const featureCategories = [
@@ -677,11 +673,48 @@ export default function LandingPage() {
   const [themeMounted, setThemeMounted] = useState(false);
   const [faqOpen, setFaqOpen] = useState<number | null>(null);
   const [activeCategory, setActiveCategory] = useState('seo');
-  const [problemView, setProblemView] = useState<'split' | 'deep-dive'>('split');
-  const [activeProblemId, setActiveProblemId] = useState<string>('agency-bleed');
+  const [activeProblemIdx, setActiveProblemIdx] = useState(0);
+  const [slideDirection, setSlideDirection] = useState(1);
+  const problemScrollRef = useRef<HTMLDivElement>(null);
+  const programmaticScrollUntilRef = useRef(0);
   const [textMouse, setTextMouse] = useState({ x: 0, y: 0 });
   const [isTextHovered, setIsTextHovered] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
+
+  const { scrollYProgress: problemScrollProgress } = useScroll({
+    target: problemScrollRef,
+    offset: ['start start', 'end end'],
+  });
+
+  useMotionValueEvent(problemScrollProgress, 'change', (latest) => {
+    if (typeof window !== 'undefined' && window.innerWidth < 768) return;
+    if (Date.now() < programmaticScrollUntilRef.current) return;
+    const nextIdx = Math.min(
+      businessProblems.length - 1,
+      Math.max(0, Math.floor(latest * businessProblems.length)),
+    );
+    if (nextIdx !== activeProblemIdx) {
+      setSlideDirection(nextIdx > activeProblemIdx ? 1 : -1);
+      setActiveProblemIdx(nextIdx);
+    }
+  });
+
+  const scrollToProblem = (idx: number) => {
+    const clamped = Math.min(businessProblems.length - 1, Math.max(0, idx));
+    setSlideDirection(clamped >= activeProblemIdx ? 1 : -1);
+    setActiveProblemIdx(clamped);
+    const el = problemScrollRef.current;
+    if (!el || typeof window === 'undefined' || window.innerWidth < 768) return;
+    const rect = el.getBoundingClientRect();
+    const sectionTop = window.scrollY + rect.top;
+    const scrollableDistance = Math.max(1, el.offsetHeight - window.innerHeight);
+    const targetProgress = (clamped + 0.35) / businessProblems.length;
+    programmaticScrollUntilRef.current = Date.now() + 650;
+    window.scrollTo({
+      top: sectionTop + scrollableDistance * targetProgress,
+      behavior: 'smooth',
+    });
+  };
 
   useEffect(() => {
     setThemeMounted(true);
@@ -817,10 +850,10 @@ export default function LandingPage() {
 
 
         {/* ═══════════════════════════════════════════════════
-            THE STRUGGLE VS THE BREAKTHROUGH — Business Reality Check
+            THE STRUGGLE VS THE BREAKTHROUGH — Scroll-Driven Split Deck
         ═══════════════════════════════════════════════════ */}
-        <section 
-          className="px-6 py-28 sm:py-36 relative overflow-hidden bg-background dark:bg-[#030303] transition-colors duration-300"
+        <section
+          className="px-4 sm:px-6 py-20 sm:py-24 relative overflow-x-clip bg-background dark:bg-[#030303] transition-colors duration-300"
           style={{
             backgroundImage: `
               linear-gradient(225deg, rgba(255, 106, 61, 0.08) 0%, rgba(255, 71, 58, 0.03) 35%, transparent 65%, rgba(255, 85, 51, 0.06) 100%),
@@ -829,246 +862,204 @@ export default function LandingPage() {
             `,
           }}
         >
-          {/* Top seamless transition: 100% blends with Hero section above */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-background dark:from-[#030303] via-background/90 dark:via-[#030303]/90 to-transparent z-10" />
+          {/* Top seamless transition: blends with Hero section above */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-background dark:from-[#030303] via-background/90 dark:via-[#030303]/90 to-transparent z-10" />
 
-          {/* Bottom seamless transition: 100% blends with section below */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-background dark:from-[#030303] via-background/90 dark:via-[#030303]/90 to-transparent z-10" />
+          {/* Bottom seamless transition: blends with section below */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-background dark:from-[#030303] via-background/90 dark:via-[#030303]/90 to-transparent z-10" />
 
           {/* Subtle Ambient Mesh Grid */}
           <div className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-10 [mask-image:radial-gradient(ellipse_at_center,black_40%,transparent_80%)]" />
 
-          <div className="mx-auto max-w-7xl relative z-20">
-            {/* Section Eyebrow, Heading & Value Proposition */}
-            <motion.div
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true }}
-              variants={stagger}
-              className="text-center mb-14"
-            >
-              <motion.div variants={fadeUp} className="inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-red-500/10 px-4 py-1.5 text-[11px] font-black uppercase tracking-widest text-red-500 dark:text-red-400 shadow-sm shadow-red-500/10">
-                <AlertTriangle size={13} className="text-[#FF4D42]" />
-                <span>The Burning Reality</span>
-              </motion.div>
+          <div className="mx-auto max-w-6xl relative z-20">
+            {/* Scroll-Driven Sticky Track (desktop pins card while scrolling through all 4 problems) */}
+            <div ref={problemScrollRef} className="relative md:min-h-[250vh]">
+              <div className="md:sticky md:top-20 md:py-2">
+                {/* Compact Header */}
+                <div className="text-center mb-5 sm:mb-6">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-red-500/10 px-4 py-1 text-[10px] font-black uppercase tracking-widest text-red-500 dark:text-red-400 shadow-sm shadow-red-500/10">
+                    <AlertTriangle size={12} className="text-[#FF4D42]" />
+                    <span>The Burning Reality</span>
+                  </div>
 
-              <motion.h2 variants={fadeUp} className="mt-5 text-3xl font-black tracking-tight text-neutral-900 dark:text-white sm:text-5xl lg:text-6xl max-w-4xl mx-auto leading-[1.12]">
-                Why 90% of content strategies{' '}
-                <span className="bg-gradient-to-r from-[#FF4D42] via-[#FF6A3D] to-[#FF8A00] bg-clip-text text-transparent">
-                  bleed money & fail to rank.
-                </span>
-              </motion.h2>
+                  <h2 className="mt-2.5 text-2xl sm:text-4xl lg:text-[40px] font-black tracking-tight text-neutral-900 dark:text-white max-w-3xl mx-auto leading-[1.12]">
+                    Why 90% of content strategies{' '}
+                    <span className="bg-gradient-to-r from-[#FF4D42] via-[#FF6A3D] to-[#FF8A00] bg-clip-text text-transparent">
+                      bleed money & fail to rank.
+                    </span>
+                  </h2>
 
-              <motion.p variants={fadeUp} className="mt-5 text-neutral-600 dark:text-neutral-400 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
-                Retainer agencies are bloated and slow. Raw ChatGPT prompts produce low-effort slop that gets penalized by Google. Here is what happens when you replace marketing chaos with an autonomous growth engine.
-              </motion.p>
-
-              {/* View Switcher Pills */}
-              <motion.div variants={fadeUp} className="mt-9 flex flex-wrap items-center justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setProblemView('split')}
-                  className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold transition-all cursor-pointer border ${
-                    problemView === 'split'
-                      ? 'bg-gradient-to-r from-[#FF473A] via-[#FF622E] to-[#FF8526] text-white border-transparent shadow-lg shadow-orange-500/25'
-                      : 'bg-neutral-100 dark:bg-white/5 text-neutral-600 dark:text-white/50 border-neutral-300 dark:border-white/10 hover:bg-neutral-200 dark:hover:bg-white/10 hover:text-neutral-900 dark:hover:text-white'
-                  }`}
-                >
-                  <Zap size={14} />
-                  <span>Side-by-Side Reality Check</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setProblemView('deep-dive')}
-                  className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold transition-all cursor-pointer border ${
-                    problemView === 'deep-dive'
-                      ? 'bg-gradient-to-r from-[#FF473A] via-[#FF622E] to-[#FF8526] text-white border-transparent shadow-lg shadow-orange-500/25'
-                      : 'bg-neutral-100 dark:bg-white/5 text-neutral-600 dark:text-white/50 border-neutral-300 dark:border-white/10 hover:bg-neutral-200 dark:hover:bg-white/10 hover:text-neutral-900 dark:hover:text-white'
-                  }`}
-                >
-                  <Layers size={14} />
-                  <span>Interactive Problem Breakdown (4 Leaks)</span>
-                </button>
-              </motion.div>
-            </motion.div>
-
-            {/* View 1: Clean Side-by-Side Horizontal Cards Connected by Line */}
-            {problemView === 'split' ? (
-              <div className="space-y-6 sm:space-y-8 max-w-5xl mx-auto">
-                {businessProblems.map((item, idx) => (
-                  <motion.div
-                    key={item.id}
-                    initial={{ opacity: 0, y: 30 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, margin: '-40px' }}
-                    transition={{ duration: 0.5, delay: 0.05 }}
-                    className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-stretch gap-0"
-                  >
-                    {/* Left: Clean Problem Card */}
-                    <motion.div
-                      initial={{ opacity: 0, x: -20 }}
-                      whileInView={{ opacity: 1, x: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ duration: 0.45, delay: 0.1 }}
-                      className="rounded-2xl border border-neutral-200/90 dark:border-white/10 bg-white/95 dark:bg-[#0e0c0d]/85 backdrop-blur-xl p-6 sm:p-7 shadow-lg shadow-neutral-200/50 dark:shadow-[0_4px_30px_rgba(0,0,0,0.5)] hover:border-red-500/40 transition-all flex flex-col justify-between"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-3 pb-3 border-b border-neutral-200 dark:border-white/5">
-                          <span className="text-[10px] font-mono font-bold tracking-widest uppercase text-neutral-500">
-                            0{idx + 1} · THE PROBLEM
-                          </span>
-                          <span className="text-xs font-mono font-bold text-red-500 dark:text-red-400">
-                            {item.painMetric}
-                          </span>
-                        </div>
-
-                        <h4 className="mt-4 text-base sm:text-lg font-bold text-neutral-900 dark:text-white tracking-tight">
-                          {item.painTitle}
-                        </h4>
-
-                        <p className="mt-2 text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                          {item.painDescription}
-                        </p>
-                      </div>
-                    </motion.div>
-
-                    {/* Middle: Horizontal Connecting Line */}
-                    <HorizontalLightningBeam />
-
-                    {/* Right: Clean Solution Card */}
-                    <motion.div
-                      initial={{ opacity: 0, x: 20 }}
-                      whileInView={{ opacity: 1, x: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ duration: 0.45, delay: 0.15 }}
-                      className="rounded-2xl border border-orange-500/30 dark:border-[#FF5533]/30 bg-white/95 dark:bg-[#100d0b]/85 backdrop-blur-xl p-6 sm:p-7 shadow-xl shadow-orange-500/10 dark:shadow-[0_4px_35px_-5px_rgba(255,85,51,0.18)] hover:border-[#FF5533]/60 transition-all flex flex-col justify-between"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-3 pb-3 border-b border-neutral-200 dark:border-white/5">
-                          <span className="text-[10px] font-mono font-bold tracking-widest uppercase text-[#FF7A45]">
-                            GROWTHPILOT SOLUTION
-                          </span>
-                          <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                            {item.solutionMetric}
-                          </span>
-                        </div>
-
-                        <h4 className="mt-4 text-base sm:text-lg font-bold text-neutral-900 dark:text-white tracking-tight">
-                          {item.solutionTitle}
-                        </h4>
-
-                        <p className="mt-2 text-xs sm:text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed">
-                          {item.solutionDescription}
-                        </p>
-                      </div>
-                    </motion.div>
-                  </motion.div>
-                ))}
-              </div>
-            ) : (
-              /* View 2: Deep-Dive Interactive Bento Cards (4 Core Business Leaks) */
-              <div className="space-y-6">
-                {/* Horizontal Problem Selector Pills */}
-                <div className="flex flex-wrap gap-2 justify-center pb-2">
-                  {businessProblems.map((prob) => (
-                    <button
-                      key={prob.id}
-                      type="button"
-                      onClick={() => setActiveProblemId(prob.id)}
-                      className={`rounded-2xl px-4 py-2.5 text-xs font-bold transition-all cursor-pointer border flex items-center gap-2 ${
-                        activeProblemId === prob.id
-                          ? 'bg-gradient-to-r from-[#FF473A] via-[#FF622E] to-[#FF8526] text-white border-transparent shadow-md shadow-orange-500/25'
-                          : 'bg-neutral-100 dark:bg-white/5 text-neutral-600 dark:text-white/50 border-neutral-300 dark:border-white/10 hover:bg-neutral-200 dark:hover:bg-white/10 hover:text-neutral-900 dark:hover:text-white'
-                      }`}
-                    >
-                      <span>{prob.category}</span>
-                    </button>
-                  ))}
+                  <p className="mt-2 text-neutral-600 dark:text-neutral-400 max-w-2xl mx-auto text-xs sm:text-sm leading-relaxed">
+                    Scroll to compare every bottleneck against GrowthPilot AI side-by-side.
+                  </p>
                 </div>
 
-                {/* Selected Deep-Dive Card */}
+                {/* Step Selector & Scroll Progress Indicator */}
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {businessProblems.map((prob, idx) => {
+                      const isActive = idx === activeProblemIdx;
+                      return (
+                        <button
+                          key={prob.id}
+                          type="button"
+                          onClick={() => scrollToProblem(idx)}
+                          className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer border ${
+                            isActive
+                              ? 'bg-gradient-to-r from-[#FF473A] via-[#FF622E] to-[#FF8526] text-white border-transparent shadow-md shadow-orange-500/25'
+                              : 'bg-white/80 dark:bg-white/[0.04] text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-white/10 hover:border-[#FF5533]/40 hover:text-neutral-900 dark:hover:text-white'
+                          }`}
+                        >
+                          <span className={`font-mono text-[10px] ${isActive ? 'text-white/90' : 'text-neutral-400 dark:text-neutral-500'}`}>
+                            0{idx + 1}
+                          </span>
+                          <span>{prob.category}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="hidden sm:flex items-center gap-2.5 text-xs font-mono text-neutral-500 dark:text-neutral-400">
+                    <span>
+                      0{activeProblemIdx + 1} / 0{businessProblems.length}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        aria-label="Previous problem"
+                        onClick={() => scrollToProblem(activeProblemIdx - 1)}
+                        disabled={activeProblemIdx === 0}
+                        className="h-7 w-7 rounded-full border border-neutral-200 dark:border-white/10 bg-white/80 dark:bg-white/[0.04] flex items-center justify-center text-neutral-700 dark:text-neutral-300 hover:border-[#FF5533]/50 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-all"
+                      >
+                        <ArrowUp size={13} className="-rotate-90" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Next problem"
+                        onClick={() => scrollToProblem(activeProblemIdx + 1)}
+                        disabled={activeProblemIdx === businessProblems.length - 1}
+                        className="h-7 w-7 rounded-full border border-neutral-200 dark:border-white/10 bg-white/80 dark:bg-white/[0.04] flex items-center justify-center text-neutral-700 dark:text-neutral-300 hover:border-[#FF5533]/50 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-all"
+                      >
+                        <ArrowRight size={13} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Unified Split Comparison Card (Matches Reference Structure in Site Theme) */}
                 {(() => {
-                  const current = businessProblems.find((p) => p.id === activeProblemId) || businessProblems[0];
+                  const current = businessProblems[activeProblemIdx] || businessProblems[0];
                   return (
-                    <motion.div
-                      key={current.id}
-                      initial={{ opacity: 0, y: 15 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.4 }}
-                      className="rounded-3xl border border-neutral-200/90 dark:border-white/10 bg-white/95 dark:bg-[#09090b]/90 backdrop-blur-2xl p-7 sm:p-10 shadow-2xl relative overflow-hidden"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 dark:border-white/10 pb-6 mb-8">
-                        <div>
-                          <span className="text-[10px] font-black uppercase tracking-widest text-[#FF7A45]">
-                            Deep-Dive Business Bottleneck
-                          </span>
-                          <h3 className="mt-1 text-2xl sm:text-3xl font-black text-neutral-900 dark:text-white">
-                            {current.category}
-                          </h3>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <span className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs font-mono font-bold text-red-500 dark:text-red-400">
-                            {current.painMetric}
-                          </span>
-                          <span className="text-neutral-400 dark:text-white/30 font-bold">➔</span>
-                          <span className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                            {current.solutionMetric}
-                          </span>
-                        </div>
+                    <div className="relative rounded-3xl border border-neutral-200/90 dark:border-white/[0.1] bg-white/95 dark:bg-[#09090d]/95 p-3 sm:p-4 lg:p-5 shadow-2xl shadow-neutral-200/60 dark:shadow-[0_24px_80px_-20px_rgba(0,0,0,0.9)] backdrop-blur-2xl overflow-hidden">
+                      {/* Smooth Top Scroll Progress Bar */}
+                      <div className="absolute inset-x-0 top-0 h-[2px] bg-neutral-100 dark:bg-white/[0.06]">
+                        <div
+                          className="h-full bg-gradient-to-r from-[#FF473A] via-[#FF622E] to-[#FF8526] transition-all duration-300"
+                          style={{ width: `${((activeProblemIdx + 1) / businessProblems.length) * 100}%` }}
+                        />
                       </div>
 
-                      <div className="grid gap-8 lg:grid-cols-2 items-start">
-                        {/* Old Way Side */}
-                        <div className="rounded-2xl border border-red-500/25 bg-red-500/[0.04] dark:bg-red-950/15 p-6">
-                          <div className="inline-flex items-center gap-2 rounded-full bg-red-500/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-red-500 dark:text-red-400 mb-4">
-                            <XCircle size={13} /> The Burning Bottleneck
-                          </div>
-                          <h4 className="text-lg font-black text-neutral-900 dark:text-white">{current.painTitle}</h4>
-                          <p className="mt-3 text-xs sm:text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed">
-                            {current.painDescription}
-                          </p>
-                          <ul className="mt-4 space-y-2 border-t border-red-500/20 pt-4">
-                            {current.painPoints.map((pt, i) => (
-                              <li key={i} className="text-xs text-neutral-700 dark:text-red-200/80 flex items-start gap-2.5">
-                                <XIcon size={14} className="text-red-500 dark:text-red-400 shrink-0 mt-0.5" />
-                                <span>{pt}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
+                      <AnimatePresence mode="wait" initial={false}>
+                        <motion.div
+                          key={current.id}
+                          initial={{ opacity: 0, y: slideDirection * 24, scale: 0.99 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: -slideDirection * 20, scale: 0.99 }}
+                          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                          className="grid grid-cols-1 md:grid-cols-2 gap-3 lg:gap-4 items-stretch"
+                        >
+                          {/* Left Side: Traditional / Problem Panel */}
+                          <div className="p-5 sm:p-6 lg:p-7 flex flex-col justify-between">
+                            <div>
+                              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-widest text-neutral-500 dark:text-neutral-400">
+                                  0{activeProblemIdx + 1} · OLD APPROACH
+                                </span>
+                                <span className="rounded-full border border-red-500/25 bg-red-500/10 px-2.5 py-0.5 text-[11px] font-mono font-bold text-red-600 dark:text-red-400">
+                                  {current.painMetric}
+                                </span>
+                              </div>
 
-                        {/* GrowthPilot Side */}
-                        <div className="rounded-2xl border-2 border-[#FF5533]/40 bg-orange-500/[0.04] dark:bg-orange-950/20 p-6 shadow-xl shadow-orange-500/10">
-                          <div className="inline-flex items-center gap-2 rounded-full bg-orange-500/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#FF5533] mb-4">
-                            <CheckCircle2 size={13} /> The GrowthPilot Standard
+                              <h3 className="text-lg sm:text-2xl font-black text-neutral-900 dark:text-white tracking-tight">
+                                {current.painTitle}
+                              </h3>
+                              <p className="mt-1.5 text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                                {current.painDescription}
+                              </p>
+
+                              <ul className="mt-5 space-y-2.5 sm:space-y-3">
+                                {current.painPoints.map((pt, i) => (
+                                  <li key={i} className="flex items-start gap-3 text-xs sm:text-sm text-neutral-700 dark:text-neutral-300 font-medium">
+                                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-red-500/35 bg-red-500/10 text-red-500 dark:text-red-400">
+                                      <XIcon size={11} strokeWidth={2.5} />
+                                    </span>
+                                    <span className="leading-snug">{pt}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+
+                            <div className="mt-5 pt-3.5 border-t border-neutral-200/80 dark:border-white/[0.06] flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-500 font-medium">
+                              <span>{current.painTakeaway}</span>
+                            </div>
                           </div>
-                          <h4 className="text-lg font-black text-neutral-900 dark:text-white">{current.solutionTitle}</h4>
-                          <p className="mt-3 text-xs sm:text-sm text-neutral-600 dark:text-neutral-200 leading-relaxed">
-                            {current.solutionDescription}
-                          </p>
-                          <ul className="mt-4 space-y-2 border-t border-orange-500/20 pt-4">
-                            {current.solutionPoints.map((pt, i) => (
-                              <li key={i} className="text-xs text-neutral-800 dark:text-neutral-200 flex items-start gap-2.5">
-                                <CheckCircle2 size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                                <span>{pt}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      </div>
-                    </motion.div>
+
+                          {/* Right Side: Highlighted GrowthPilot Solution Panel */}
+                          <div className="relative rounded-2xl border border-[#FF5533]/35 dark:border-[#FF6A3D]/40 bg-gradient-to-br from-[#fff7f3] via-[#ffe6d9] to-[#ffc2a3] dark:from-[#17100e] dark:via-[#4d1c10] dark:to-[#e05226] p-5 sm:p-6 lg:p-7 shadow-lg shadow-orange-500/10 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] flex flex-col justify-between overflow-hidden">
+                            {/* Subtle corner ambient glow */}
+                            <div className="pointer-events-none absolute -right-12 -bottom-12 h-48 w-48 rounded-full bg-[#FF8A00]/25 blur-3xl" />
+
+                            <div className="relative z-10">
+                              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-widest text-[#d93818] dark:text-[#ffb499]">
+                                  GROWTHPILOT AI DIRECTION
+                                </span>
+                                <span className="rounded-full border border-[#FF5533]/30 dark:border-white/20 bg-white/75 dark:bg-black/25 px-2.5 py-0.5 text-[11px] font-mono font-bold text-[#c23315] dark:text-[#ffe3d6]">
+                                  {current.solutionMetric}
+                                </span>
+                              </div>
+
+                              <h3 className="text-lg sm:text-2xl font-black text-neutral-900 dark:text-white tracking-tight">
+                                {current.solutionTitle}
+                              </h3>
+                              <p className="mt-1.5 text-xs sm:text-sm text-neutral-700 dark:text-white/85 leading-relaxed">
+                                {current.solutionDescription}
+                              </p>
+
+                              <ul className="mt-5 space-y-2.5 sm:space-y-3">
+                                {current.solutionPoints.map((pt, i) => (
+                                  <li key={i} className="flex items-start gap-3 text-xs sm:text-sm text-neutral-900 dark:text-white font-medium">
+                                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#FF5533]/40 dark:border-white/30 bg-[#FF5533]/15 dark:bg-white/15 text-[#d93818] dark:text-[#ffe0cf]">
+                                      <CheckCircle2 size={12} strokeWidth={2.5} />
+                                    </span>
+                                    <span className="leading-snug">{pt}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+
+                            <div className="relative z-10 mt-5 pt-3.5 border-t border-[#FF5533]/20 dark:border-white/15 flex items-center justify-between gap-3 text-[11px] text-[#9a2b13] dark:text-white/85 font-semibold">
+                              <span>{current.solutionTakeaway}</span>
+                              <span className="hidden md:inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider opacity-75 shrink-0">
+                                {activeProblemIdx < businessProblems.length - 1 ? 'Scroll ↓' : 'Done ✓'}
+                              </span>
+                            </div>
+                          </div>
+                        </motion.div>
+                      </AnimatePresence>
+                    </div>
                   );
                 })()}
               </div>
-            )}
+            </div>
 
             {/* Bottom Strategic Comparison Ticker Bar */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ delay: 0.2 }}
-              className="mt-14 rounded-3xl border border-neutral-200/90 dark:border-white/10 bg-white/80 dark:bg-white/[0.02] p-6 sm:p-7 backdrop-blur-xl shadow-lg shadow-neutral-200/40 dark:shadow-none"
+              transition={{ delay: 0.15 }}
+              className="mt-12 rounded-3xl border border-neutral-200/90 dark:border-white/10 bg-white/80 dark:bg-white/[0.02] p-6 sm:p-7 backdrop-blur-xl shadow-lg shadow-neutral-200/40 dark:shadow-none"
             >
               <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center divide-y md:divide-y-0 md:divide-x divide-neutral-200 dark:divide-white/10">
                 <div className="pt-4 md:pt-0">

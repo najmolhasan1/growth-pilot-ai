@@ -48,7 +48,7 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: inlineThemeScript }} />
       </head>
-      <body className="antialiased font-sans overflow-x-hidden" suppressHydrationWarning>
+      <body className="antialiased font-sans overflow-x-clip" suppressHydrationWarning>
         <ThemeProvider>
           <CursorGlow />
           {children}
