@@ -589,6 +589,42 @@ const partnerLogos = [
       </svg>
     ),
   },
+  {
+    name: 'MetricFlow',
+    mark: (
+      <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5 shrink-0" aria-hidden="true">
+        <rect x="4" y="13" width="3.5" height="7" rx="1" fill="currentColor" opacity="0.55" />
+        <rect x="10.25" y="9" width="3.5" height="11" rx="1" fill="#FF5533" />
+        <rect x="16.5" y="4.5" width="3.5" height="15.5" rx="1" fill="#FF8A00" />
+      </svg>
+    ),
+  },
+  {
+    name: 'Veloce',
+    mark: (
+      <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5 shrink-0" aria-hidden="true">
+        <path d="M4.5 6.5L12 18.5L19.5 6.5" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M8.5 6.5L12 12L15.5 6.5" stroke="#FF5533" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+  },
+  {
+    name: 'CloudScale',
+    mark: (
+      <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5 shrink-0" aria-hidden="true">
+        <path d="M7.5 18H17a3.5 3.5 0 0 0 .6-6.95A5.5 5.5 0 0 0 7 9.8 4 4 0 0 0 7.5 18z" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" />
+        <circle cx="12" cy="13.5" r="1.8" fill="#FF5533" />
+      </svg>
+    ),
+  },
+  {
+    name: 'PulseMedia',
+    mark: (
+      <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5 shrink-0" aria-hidden="true">
+        <path d="M3 12h3.5l2.2-5 3.3 10 2.5-5H21" stroke="#FF5533" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+  },
 ];
 
 const testimonialsRow1 = [
@@ -2059,22 +2095,58 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* Company Logos Bar with Custom Vector SVG Marks */}
-            <div className="mx-auto max-w-6xl px-4 sm:px-6 mt-12">
-              <div className="rounded-3xl border border-neutral-200/80 dark:border-white/[0.07] bg-white/75 dark:bg-white/[0.02] px-4 py-6 sm:px-8 backdrop-blur-xl">
-                <p className="text-center text-[10px] font-black uppercase tracking-[0.28em] text-neutral-500 dark:text-neutral-500 mb-5">
-                  Powering Marketing &amp; SEO Teams At
-                </p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-                  {partnerLogos.map((logo) => (
-                    <div
-                      key={logo.name}
-                      className="group flex items-center justify-center gap-2.5 rounded-2xl border border-neutral-200/70 dark:border-white/[0.06] bg-white/90 dark:bg-white/[0.02] px-4 py-3 text-neutral-700 dark:text-neutral-300 hover:border-[#FF5533]/40 hover:text-neutral-950 dark:hover:text-white transition-all duration-200 shadow-xs dark:shadow-none"
-                    >
-                      {logo.mark}
-                      <span className="text-sm font-extrabold tracking-tight">{logo.name}</span>
-                    </div>
-                  ))}
+            {/* Company Logos Section — 2-Row Opposite Auto-Scrolling Tile Grid */}
+            <div className="mt-20 sm:mt-24">
+              <div className="mx-auto max-w-4xl px-4 sm:px-6 text-center mb-8 sm:mb-10">
+                <h3 className="text-xl sm:text-3xl font-black tracking-tight text-neutral-900 dark:text-white leading-snug">
+                  <span className="bg-gradient-to-r from-[#FF4D42] via-[#FF6A3D] to-[#FF8A00] bg-clip-text text-transparent">
+                    500+
+                  </span>{' '}
+                  growth teams scaling across{' '}
+                  <span className="bg-gradient-to-r from-[#FF4D42] via-[#FF6A3D] to-[#FF8A00] bg-clip-text text-transparent">
+                    30+
+                  </span>{' '}
+                  industries with GrowthPilot AI
+                </h3>
+              </div>
+
+              <div className="w-full overflow-hidden border-y border-neutral-200/90 dark:border-white/[0.08] bg-white/95 dark:bg-[#08080c]/95 [mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]">
+                {/* Row 1: Auto-scrolls RIGHT */}
+                <div className="border-b border-neutral-200/90 dark:border-white/[0.08] overflow-hidden">
+                  <div className="flex w-max animate-marquee-right hover:[animation-play-state:paused]">
+                    {[0, 1].map((dup) => (
+                      <div key={dup} aria-hidden={dup === 1} className="flex shrink-0">
+                        {partnerLogos.slice(0, 6).map((logo) => (
+                          <div
+                            key={`${dup}-r1-${logo.name}`}
+                            className="w-[200px] sm:w-[250px] h-[74px] sm:h-[86px] shrink-0 border-r border-neutral-200/90 dark:border-white/[0.08] flex items-center justify-center gap-2.5 px-5 text-neutral-700 dark:text-neutral-300 hover:bg-orange-50/70 dark:hover:bg-white/[0.03] hover:text-neutral-950 dark:hover:text-white transition-colors"
+                          >
+                            {logo.mark}
+                            <span className="text-sm sm:text-base font-extrabold tracking-tight">{logo.name}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Row 2: Auto-scrolls LEFT */}
+                <div className="overflow-hidden">
+                  <div className="flex w-max animate-marquee-left hover:[animation-play-state:paused]">
+                    {[0, 1].map((dup) => (
+                      <div key={dup} aria-hidden={dup === 1} className="flex shrink-0">
+                        {partnerLogos.slice(6, 12).map((logo) => (
+                          <div
+                            key={`${dup}-r2-${logo.name}`}
+                            className="w-[200px] sm:w-[250px] h-[74px] sm:h-[86px] shrink-0 border-r border-neutral-200/90 dark:border-white/[0.08] flex items-center justify-center gap-2.5 px-5 text-neutral-700 dark:text-neutral-300 hover:bg-orange-50/70 dark:hover:bg-white/[0.03] hover:text-neutral-950 dark:hover:text-white transition-colors"
+                          >
+                            {logo.mark}
+                            <span className="text-sm sm:text-base font-extrabold tracking-tight">{logo.name}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
