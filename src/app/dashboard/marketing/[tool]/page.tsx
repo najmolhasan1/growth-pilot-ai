@@ -48,6 +48,7 @@ import { WorkspaceHeader, ToolSwitcher, ui } from '@/components/workspace/ui';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
 import { fetchSystemConfig } from '@/lib/admin-config';
 import { getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
+import { showDashboardWarning } from '@/lib/dashboard-warning';
 import {
   tools,
   defaultResult,
@@ -210,7 +211,12 @@ function ToolWorkspaceContent() {
           }
         }
       } catch {
-        console.warn('Marketing cloud data unavailable; using browser-local data.');
+        showDashboardWarning({
+          title: 'Marketing Workspace Loaded Locally',
+          message: 'Cloud marketing assets could not connect right now; showing your account local workspace cache.',
+          severity: 'info',
+          actions: [{ label: 'Open Brand Brain', href: '/dashboard/brand', variant: 'primary' }],
+        });
       }
     }
 
@@ -469,8 +475,7 @@ function ToolWorkspaceContent() {
     try {
       const { data } = await getSupabaseBrowserClient().auth.refreshSession();
       isPlus = data.session?.user?.user_metadata?.plan === 'Plus';
-    } catch (e) {
-      console.warn(e);
+    } catch {
       try {
         const { data } = await getSupabaseBrowserClient().auth.getUser();
         isPlus = data.user?.user_metadata?.plan === 'Plus';
@@ -482,12 +487,23 @@ function ToolWorkspaceContent() {
       try {
         const sysConfig = await fetchSystemConfig();
         limitValue = sysConfig.trial_marketing_limit;
-      } catch (e) {
-        console.warn(e);
+      } catch {
+        // Fallback to default limit
       }
 
       if (savedAssets.length >= limitValue) {
-        setError(`Free Trial Asset Limit Reached: You have generated the maximum of ${limitValue} marketing outputs allowed in the trial. Upgrade to GrowthPilot Plus to write unlimited marketing assets!`);
+        const msg = `Free Trial Asset Limit Reached: You have generated the maximum of ${limitValue} marketing outputs allowed in the trial.`;
+        setError(msg);
+        showDashboardWarning({
+          title: 'Marketing Asset Limit Reached',
+          message: msg,
+          severity: 'warning',
+          hint: 'Upgrade to GrowthPilot Plus to create unlimited marketing campaigns and assets.',
+          actions: [
+            { label: 'Upgrade in Settings', href: '/dashboard/settings', variant: 'primary' },
+            { label: 'View Marketing Hub', href: '/dashboard/marketing', variant: 'secondary' },
+          ],
+        });
         setLoading(false);
         return;
       }
@@ -664,7 +680,12 @@ function ToolWorkspaceContent() {
         body: JSON.stringify({ id }),
       });
     } catch {
-      console.warn('Marketing asset cloud delete failed.');
+      showDashboardWarning({
+        title: 'Cloud Delete Sync Failed',
+        message: 'Removed locally from this tool, but cloud asset deletion could not complete.',
+        severity: 'warning',
+        actions: [{ label: 'Marketing Hub', href: '/dashboard/marketing', variant: 'primary' }],
+      });
     }
   };
 

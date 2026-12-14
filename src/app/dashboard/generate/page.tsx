@@ -12,6 +12,7 @@ import { fetchSystemConfig } from '@/lib/admin-config';
 
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
 import { getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
+import { showDashboardWarning } from '@/lib/dashboard-warning';
 
 const modeVisuals: Record<WritingModeId, { icon: typeof Target; color: string; border: string }> = {
   'fully-optimized': { icon: Target, color: 'from-blue-500 to-cyan-500', border: 'border-blue-500/40' },
@@ -94,9 +95,7 @@ function GenerateContent() {
       // refreshSession() fetches fresh user_metadata from server (reflects admin changes instantly)
       const { data } = await getSupabaseBrowserClient().auth.refreshSession();
       isPlus = data.session?.user?.user_metadata?.plan === 'Plus';
-    } catch (e) {
-      console.warn(e);
-      // fallback to cached
+    } catch {
       try {
         const { data } = await getSupabaseBrowserClient().auth.getUser();
         isPlus = data.user?.user_metadata?.plan === 'Plus';
@@ -110,8 +109,8 @@ function GenerateContent() {
       try {
         const sysConfig = await fetchSystemConfig();
         limitValue = sysConfig.trial_seo_word_limit;
-      } catch (e) {
-        console.warn(e);
+      } catch {
+        // Fallback to default limit
       }
 
       let token: string | undefined;
@@ -154,12 +153,23 @@ function GenerateContent() {
         });
 
         monthWords = thisMonthArticles.reduce((sum, art) => sum + (art.wordCount || 0), 0);
-      } catch (e) {
-        console.warn(e);
+      } catch {
+        // Skip usage tally fallback silently
       }
 
       if (monthWords >= limitValue || monthWords + wordCount > limitValue) {
-        setError(`Free Trial Word Limit Exceeded: You have generated ${monthWords.toLocaleString()} of your ${limitValue.toLocaleString()} words limit. Upgrade to GrowthPilot Plus to write unlimited articles!`);
+        const msg = `Free Trial Word Limit Exceeded: You have generated ${monthWords.toLocaleString()} of your ${limitValue.toLocaleString()} words limit.`;
+        setError(msg);
+        showDashboardWarning({
+          title: 'Monthly Word Limit Reached',
+          message: msg,
+          severity: 'warning',
+          hint: 'Upgrade to GrowthPilot Plus to unlock unlimited article generation.',
+          actions: [
+            { label: 'Upgrade in Settings', href: '/dashboard/settings', variant: 'primary' },
+            { label: 'View SEO Usage', href: '/dashboard/seo', variant: 'secondary' },
+          ],
+        });
         setLoading(false);
         return;
       }
@@ -245,7 +255,15 @@ function GenerateContent() {
           delete newArticle._localPending;
         }
       } catch {
-        console.warn('Supabase article save failed; keeping user-scoped local copy.');
+        showDashboardWarning({
+          title: 'Article Saved Locally (Sync Pending)',
+          message: 'Your article was generated and saved to your account cache, and will automatically sync when cloud storage is reachable.',
+          severity: 'info',
+          actions: [
+            { label: 'View My Articles', href: '/dashboard/articles', variant: 'primary' },
+            { label: 'SEO Overview', href: '/dashboard/seo', variant: 'secondary' },
+          ],
+        });
       }
 
       localStorage.setItem(saveStorageKey, JSON.stringify([newArticle, ...savedArticles]));

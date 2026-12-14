@@ -9,6 +9,7 @@ import {
 import Link from 'next/link';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
 import { getClientAuthContext, getUserStorageKey, migrateLegacyArticlesIfAdmin } from '@/lib/user-storage';
+import { showDashboardWarning } from '@/lib/dashboard-warning';
 
 interface Article {
   id: string;
@@ -128,7 +129,15 @@ export default function MyArticles() {
           }
         }
       } catch {
-        console.warn('Supabase article library unavailable; using browser-local library.');
+        showDashboardWarning({
+          title: 'Cloud Library Unavailable',
+          message: 'Showing your locally saved articles for this account because the cloud article library could not be reached.',
+          severity: 'warning',
+          actions: [
+            { label: 'Retry Sync', onClick: () => loadArticles(), variant: 'primary' },
+            { label: 'SEO Overview', href: '/dashboard/seo', variant: 'secondary' },
+          ],
+        });
       }
 
       setArticles(localCombined);
@@ -175,7 +184,14 @@ export default function MyArticles() {
           body: JSON.stringify({ id }),
         });
       } catch {
-        console.warn('Supabase article delete failed.');
+        showDashboardWarning({
+          title: 'Cloud Delete Incomplete',
+          message: 'This report was removed from your local list, but the server delete failed.',
+          severity: 'warning',
+          actions: [
+            { label: 'Retry Refresh', onClick: () => loadArticles(), variant: 'primary' },
+          ],
+        });
       }
     }
   };

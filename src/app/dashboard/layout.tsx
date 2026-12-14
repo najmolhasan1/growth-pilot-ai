@@ -2,6 +2,7 @@
 
 import Sidebar from "@/components/layout/Sidebar";
 import AuthGate from "@/components/auth/AuthGate";
+import DashboardWarningPopup from "@/components/dashboard/DashboardWarningPopup";
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 
@@ -27,7 +28,12 @@ export default function DashboardLayout({
 
   // If visiting GrowthPilot 2.0 standalone platform, bypass dashboard sidebar & layout completely
   if (pathname?.startsWith('/dashboard/growthpilot-2')) {
-    return <>{children}</>;
+    return (
+      <>
+        {children}
+        <DashboardWarningPopup />
+      </>
+    );
   }
 
   return (
@@ -39,6 +45,7 @@ export default function DashboardLayout({
             {children}
           </div>
         </main>
+        <DashboardWarningPopup />
       </div>
     </AuthGate>
   );

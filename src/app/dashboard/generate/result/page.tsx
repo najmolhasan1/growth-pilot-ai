@@ -19,6 +19,7 @@ import {
 } from '@/lib/article-export';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
 import { fetchWorkspaceData, getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
+import { showDashboardWarning } from '@/lib/dashboard-warning';
 
 interface SeoAudit {
   title_has_keyword: boolean;
@@ -176,7 +177,14 @@ export default function ResultPage() {
           }
         }
       } catch {
-        console.warn('Supabase article load failed; trying browser-local copy.');
+        showDashboardWarning({
+          title: 'Loaded From Local Workspace',
+          message: 'Cloud article lookup failed, so your user-scoped local backup is displayed.',
+          severity: 'info',
+          actions: [
+            { label: 'Back to SEO Overview', href: '/dashboard/seo', variant: 'primary' },
+          ],
+        });
       }
 
       const storageKey = getUserStorageKey('generated_articles', userId);
@@ -223,8 +231,15 @@ export default function ResultPage() {
     }
 
     if (!wpUrl || !wpUser || !wpPass) {
-      alert('Please configure your WordPress settings first!');
-      router.push('/dashboard/wordpress');
+      showDashboardWarning({
+        title: 'WordPress Not Connected',
+        message: 'Connect your WordPress site URL, username, and Application Password before publishing articles directly.',
+        severity: 'warning',
+        hint: 'Add your credentials in WordPress Integration to enable 1-click publishing.',
+        actions: [
+          { label: 'Configure WordPress', href: '/dashboard/wordpress', variant: 'primary' },
+        ],
+      });
       return;
     }
 
@@ -249,11 +264,27 @@ export default function ResultPage() {
         setPublishStatus('success');
       } else {
         setPublishStatus('error');
-        alert(data.error || 'Failed to publish');
+        showDashboardWarning({
+          title: 'WordPress Publish Failed',
+          message: data.error || 'Could not publish this article to WordPress.',
+          severity: 'error',
+          hint: 'Verify your WordPress REST API URL and Application Password.',
+          actions: [
+            { label: 'WordPress Settings', href: '/dashboard/wordpress', variant: 'primary' },
+            { label: 'Try Again', onClick: () => handlePublish(), variant: 'secondary' },
+          ],
+        });
       }
-    } catch (err) {
+    } catch {
       setPublishStatus('error');
-      console.error(err);
+      showDashboardWarning({
+        title: 'WordPress Connection Error',
+        message: 'Could not reach the WordPress publishing endpoint.',
+        severity: 'error',
+        actions: [
+          { label: 'WordPress Settings', href: '/dashboard/wordpress', variant: 'primary' },
+        ],
+      });
     } finally {
       setPublishing(false);
     }

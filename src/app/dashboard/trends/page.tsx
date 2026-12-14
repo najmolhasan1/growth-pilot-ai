@@ -9,6 +9,7 @@ import {
   Layers, Flame, Star, Search, Bookmark, BookmarkPlus, BookmarkCheck
 } from 'lucide-react';
 import { getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
+import { showDashboardWarning } from '@/lib/dashboard-warning';
 
 interface Trend {
   id?: string;
@@ -119,7 +120,12 @@ export default function TrendTracker() {
           }
         }
       } catch {
-        console.warn('Supabase trend bookmarks unavailable; using browser-local bookmarks.');
+        showDashboardWarning({
+          title: 'Trend Bookmarks Sync Unavailable',
+          message: 'Loaded your saved trend bookmarks locally for this account because cloud sync failed.',
+          severity: 'warning',
+          actions: [{ label: 'Refresh Trends', onClick: () => fetchTrends(), variant: 'primary' }],
+        });
       }
     }
 
@@ -155,7 +161,14 @@ export default function TrendTracker() {
           Authorization: `Bearer ${auth.accessToken}`,
         },
         body: JSON.stringify({ link: trend.link }),
-      }).catch(() => console.warn('Supabase trend bookmark delete failed.'));
+      }).catch(() =>
+        showDashboardWarning({
+          title: 'Bookmark Sync Pending',
+          message: 'Removed from your local view, but cloud bookmark removal failed.',
+          severity: 'warning',
+          actions: [{ label: 'Account Settings', href: '/dashboard/settings', variant: 'primary' }],
+        })
+      );
     } else {
       fetch('/api/trend-bookmarks', {
         method: 'POST',
@@ -164,7 +177,14 @@ export default function TrendTracker() {
           Authorization: `Bearer ${auth.accessToken}`,
         },
         body: JSON.stringify(trend),
-      }).catch(() => console.warn('Supabase trend bookmark save failed.'));
+      }).catch(() =>
+        showDashboardWarning({
+          title: 'Bookmark Saved Locally',
+          message: 'Bookmark saved locally for your account, but cloud sync could not complete.',
+          severity: 'info',
+          actions: [{ label: 'Account Settings', href: '/dashboard/settings', variant: 'primary' }],
+        })
+      );
     }
   };
 

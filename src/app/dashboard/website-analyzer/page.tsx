@@ -52,6 +52,7 @@ import {
 } from 'lucide-react';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
 import { getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
+import { showDashboardWarning } from '@/lib/dashboard-warning';
 import Link from 'next/link';
 import { WorkspaceHeader, ToolSwitcher, ui } from '@/components/workspace/ui';
 
@@ -922,8 +923,15 @@ export default function WebsiteAnalyzerPage() {
           setRecentAudits(audits);
           localStorage.setItem(historyKey, JSON.stringify(audits));
         }
-      } catch (e) {
-        console.warn('Could not load past audits:', e);
+      } catch {
+        showDashboardWarning({
+          title: 'Audit History Loaded Locally',
+          message: 'Cloud SEO audit history could not be synced right now; showing audits stored in your local workspace.',
+          severity: 'info',
+          actions: [
+            { label: 'Open Content Optimizer', href: '/dashboard/generate', variant: 'primary' },
+          ],
+        });
       }
     }
     loadPastAudits();
@@ -4109,7 +4117,14 @@ export default function WebsiteAnalyzerPage() {
                           type="button"
                           onClick={() => {
                             navigator.clipboard.writeText(`[${link.anchorText}](/${link.anchorText.toLowerCase().replace(/\\s+/g, '-')})`);
-                            alert(`Anchor copied: [${link.anchorText}]`);
+                            showDashboardWarning({
+                              title: 'Anchor Markdown Copied',
+                              message: `Copied anchor link [${link.anchorText}] to your clipboard.`,
+                              severity: 'info',
+                              actions: [
+                                { label: 'Use in Article Generator', href: `/dashboard/generate?keyword=${encodeURIComponent(link.anchorText)}`, variant: 'primary' },
+                              ],
+                            });
                           }}
                           className="text-[10px] font-bold text-slate-500 hover:text-[#FF5533] flex items-center gap-1"
                         >
@@ -4398,7 +4413,12 @@ Sitemap: ${customSitemapPath || (report?.domain ? `https://${report.domain}/site
                   const sitemap = customSitemapPath || (report?.domain ? `https://${report.domain}/sitemap.xml` : 'https://example.com/sitemap.xml');
                   const content = `User-agent: *\n${disallowedPaths.split('\n').filter(Boolean).map(p => `Disallow: ${p.trim()}`).join('\n')}\nAllow: /\n\nSitemap: ${sitemap}\n`;
                   navigator.clipboard.writeText(content);
-                  alert('Robots.txt content copied to clipboard!');
+                  showDashboardWarning({
+                    title: 'Robots.txt Copied',
+                    message: 'Robots.txt rules copied cleanly to your clipboard.',
+                    severity: 'info',
+                    actions: [{ label: 'WordPress Integration', href: '/dashboard/wordpress', variant: 'primary' }],
+                  });
                 }}
                 className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-[#FF473A] via-[#FF622E] to-[#FF8526] hover:bg-[#ff6a4d] text-white transition-all flex items-center gap-1.5"
               >
@@ -4469,7 +4489,12 @@ Sitemap: ${customSitemapPath || (report?.domain ? `https://${report.domain}/site
                 onClick={() => {
                   const schemaSnippet = `<script type="application/ld+json">\n{\n  "@context": "https://schema.org",\n  "@graph": [\n    {\n      "@type": "Organization",\n      "@id": "https://${report?.domain || 'yourdomain.com'}/#organization",\n      "name": "${report?.crawled.ogTitle || report?.domain || 'Your Brand'}",\n      "url": "https://${report?.domain || 'yourdomain.com'}",\n      "logo": "${report?.crawled.ogImage || 'https://' + (report?.domain || 'yourdomain.com') + '/logo.png'}"\n    },\n    {\n      "@type": "WebSite",\n      "@id": "https://${report?.domain || 'yourdomain.com'}/#website",\n      "url": "https://${report?.domain || 'yourdomain.com'}",\n      "name": "${report?.crawled.title || report?.domain || 'Your Site'}",\n      "publisher": {\n        "@id": "https://${report?.domain || 'yourdomain.com'}/#organization"\n      }\n    }\n  ]\n}\n</script>`;
                   navigator.clipboard.writeText(schemaSnippet);
-                  alert('Schema.org JSON-LD copied to clipboard!');
+                  showDashboardWarning({
+                    title: 'Schema JSON-LD Copied',
+                    message: 'Structured data JSON-LD copied to clipboard. Paste it into your site header.',
+                    severity: 'info',
+                    actions: [{ label: 'WordPress Integration', href: '/dashboard/wordpress', variant: 'primary' }],
+                  });
                 }}
                 className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-[#FF473A] via-[#FF622E] to-[#FF8526] hover:bg-[#ff6a4d] text-white transition-all flex items-center gap-1.5"
               >
@@ -4534,7 +4559,12 @@ module.exports = {
                 onClick={() => {
                   const headersConfig = `// Security Headers\nconst securityHeaders = [\n  { key: 'X-Frame-Options', value: 'DENY' },\n  { key: 'X-Content-Type-Options', value: 'nosniff' },\n  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },\n  { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },\n  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' }\n];`;
                   navigator.clipboard.writeText(headersConfig);
-                  alert('Security headers copied to clipboard!');
+                  showDashboardWarning({
+                    title: 'Security Headers Copied',
+                    message: 'Recommended HTTP security headers copied to your clipboard.',
+                    severity: 'info',
+                    actions: [{ label: 'Open SEO Dashboard', href: '/dashboard/seo', variant: 'primary' }],
+                  });
                 }}
                 className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition-all shadow-md flex items-center gap-1.5"
               >

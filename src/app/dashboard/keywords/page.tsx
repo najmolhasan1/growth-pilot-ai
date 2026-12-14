@@ -13,6 +13,7 @@ import { copyTextSafely } from '@/lib/clipboard';
 import { fetchSystemConfig } from '@/lib/admin-config';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
 import { getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
+import { showDashboardWarning } from '@/lib/dashboard-warning';
 
 interface SocialBuzzItem {
   platform: string;
@@ -101,7 +102,14 @@ export default function KeywordResearch() {
           }
         }
       } catch {
-        console.warn('Supabase keyword reports unavailable; using browser-local reports.');
+        showDashboardWarning({
+          title: 'Keyword Cloud Sync Unavailable',
+          message: 'Loaded your saved keyword reports from your local account cache because cloud sync could not connect.',
+          severity: 'warning',
+          actions: [
+            { label: 'Retry', onClick: () => window.location.reload(), variant: 'primary' },
+          ],
+        });
       }
 
       if (!cancelled && localReports.length > 0) {
@@ -140,7 +148,12 @@ export default function KeywordResearch() {
         localStorage.setItem(storageKey, JSON.stringify(withDbId));
       }
     } catch {
-      console.warn('Supabase keyword report save failed; keeping browser-local copy.');
+      showDashboardWarning({
+        title: 'Keyword Report Saved Locally',
+        message: 'Could not sync this keyword report to cloud storage, so it is safely kept in your account local history.',
+        severity: 'info',
+        actions: [{ label: 'Open SEO Generator', href: '/dashboard/generate', variant: 'primary' }],
+      });
     }
   };
 
@@ -158,7 +171,14 @@ export default function KeywordResearch() {
         Authorization: `Bearer ${auth.accessToken}`,
       },
       body: JSON.stringify({ id }),
-    }).catch(() => console.warn('Supabase keyword report delete failed.'));
+    }).catch(() =>
+      showDashboardWarning({
+        title: 'Delete Sync Pending',
+        message: 'Removed locally, but could not delete this report on the server.',
+        severity: 'warning',
+        actions: [{ label: 'Reload Reports', onClick: () => window.location.reload(), variant: 'primary' }],
+      })
+    );
   };
   const loadReport = (r: SavedReport) => { setKeyword(r.keyword); setData(r.data); setShowHistory(false); };
 
@@ -187,8 +207,7 @@ export default function KeywordResearch() {
       // refreshSession() fetches fresh user_metadata from server (reflects admin changes instantly)
       const { data } = await getSupabaseBrowserClient().auth.refreshSession();
       isPlus = data.session?.user?.user_metadata?.plan === 'Plus';
-    } catch (err) {
-      console.warn(err);
+    } catch {
       // fallback to cached
       try {
         const { data } = await getSupabaseBrowserClient().auth.getUser();
@@ -201,12 +220,23 @@ export default function KeywordResearch() {
       try {
         const sysConfig = await fetchSystemConfig();
         limitValue = sysConfig.trial_keyword_limit;
-      } catch (err) {
-        console.warn(err);
+      } catch {
+        // fallback to default
       }
 
       if (savedReports.length >= limitValue) {
-        setError(`Free Trial Limit Reached: You have generated the maximum of ${limitValue} keyword research reports allowed in the trial. Upgrade to GrowthPilot Plus to perform unlimited keyword research!`);
+        const msg = `Free Trial Limit Reached: You have generated the maximum of ${limitValue} keyword research reports allowed in the trial.`;
+        setError(msg);
+        showDashboardWarning({
+          title: 'Keyword Research Limit Reached',
+          message: msg,
+          severity: 'warning',
+          hint: 'Upgrade to GrowthPilot Plus to unlock unlimited keyword intelligence reports.',
+          actions: [
+            { label: 'Upgrade in Settings', href: '/dashboard/settings', variant: 'primary' },
+            { label: 'Past Reports', onClick: () => setShowHistory(true), variant: 'secondary' },
+          ],
+        });
         setLoading(false);
         return;
       }

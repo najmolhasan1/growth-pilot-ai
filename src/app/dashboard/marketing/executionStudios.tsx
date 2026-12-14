@@ -34,6 +34,7 @@ import {
   getUserStorageKey,
   saveWorkspaceData,
 } from '@/lib/user-storage';
+import { showDashboardWarning } from '@/lib/dashboard-warning';
 import { copyTextSafely } from '@/lib/clipboard';
 
 // ==========================================
@@ -286,7 +287,15 @@ export function EmailExecutionStudio({
 
   const runLiveCampaign = async () => {
     if (parsedList.length === 0) {
-      alert('Please add at least one recipient email.');
+      showDashboardWarning({
+        title: 'Recipient Emails Missing',
+        message: 'Add at least one recipient email address before launching this campaign.',
+        severity: 'warning',
+        hint: 'Paste recipient emails or open Email Gateway settings to verify your sender.',
+        actions: [
+          { label: 'Gateway Settings', onClick: () => setShowSettings(true), variant: 'primary' },
+        ],
+      });
       return;
     }
 
@@ -1421,7 +1430,15 @@ export function SmsExecutionStudio({ primaryOutput }: { primaryOutput: string })
 
   const runLiveSmsCampaign = async () => {
     if (parsedNumbers.length === 0) {
-      alert('Please add at least one recipient phone number.');
+      showDashboardWarning({
+        title: 'Recipient Numbers Missing',
+        message: 'Add at least one recipient mobile number before launching this SMS broadcast.',
+        severity: 'warning',
+        hint: 'Paste recipient phone numbers or configure your SMS provider first.',
+        actions: [
+          { label: 'SMS Gateway Settings', onClick: () => setShowSettings(true), variant: 'primary' },
+        ],
+      });
       return;
     }
 
@@ -1988,6 +2005,14 @@ export function ProductCopyStudio({
         parsed = await fetchWorkspaceData<Record<string, string>>('wordpress_config', auth.accessToken);
       }
       if (!parsed) {
+        showDashboardWarning({
+          title: 'WordPress Credentials Missing',
+          message: 'Connect your WordPress site and Application Password before pushing product copy directly.',
+          severity: 'warning',
+          actions: [
+            { label: 'Open WordPress Integration', href: '/dashboard/wordpress', variant: 'primary' },
+          ],
+        });
         throw new Error('No WordPress credentials found. Please configure WordPress under Dashboard > WordPress first.');
       }
 

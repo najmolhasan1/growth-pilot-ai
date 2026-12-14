@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
 import { getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
+import { showDashboardWarning } from '@/lib/dashboard-warning';
 import { WorkspacePage, WorkspaceHeader, WorkspaceBody, Segmented, Panel, EmptyState, ui } from '@/components/workspace/ui';
 import {
   tools,
@@ -92,7 +93,14 @@ function MarketingHubContent() {
           }
         }
       } catch {
-        console.warn('Marketing cloud data sync failed; falling back to local client memory.');
+        showDashboardWarning({
+          title: 'Marketing Cloud Sync Unavailable',
+          message: 'Showing your locally saved Brand Brain and assets for this account because cloud sync failed.',
+          severity: 'warning',
+          actions: [
+            { label: 'Check Brand Brain', href: '/dashboard/brand', variant: 'primary' },
+          ],
+        });
       }
     }
 
@@ -120,7 +128,12 @@ function MarketingHubContent() {
         body: JSON.stringify({ id }),
       });
     } catch {
-      console.warn('Marketing asset cloud delete sync failed.');
+      showDashboardWarning({
+        title: 'Asset Delete Sync Failed',
+        message: 'The marketing asset was removed locally, but server deletion could not complete.',
+        severity: 'warning',
+        actions: [{ label: 'Reload Assets', onClick: () => window.location.reload(), variant: 'primary' }],
+      });
     }
   };
 

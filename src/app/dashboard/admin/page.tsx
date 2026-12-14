@@ -28,6 +28,7 @@ import {
   ArrowUpRight
 } from 'lucide-react';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
+import { showDashboardWarning } from '@/lib/dashboard-warning';
 
 // High-fidelity fallback users to populate local storage if not initialized
 const DEFAULT_MOCK_USERS = [
@@ -192,8 +193,14 @@ export default function AdminDashboard() {
           setUsers(data.users);
         }
       }
-    } catch (err) {
-      console.warn('API error fetching admin users:', err);
+    } catch {
+      showDashboardWarning({
+        title: 'Admin Users API Unavailable',
+        message: 'Could not sync live admin user analytics from this dashboard route.',
+        severity: 'warning',
+        hint: 'Sign into the dedicated Admin Control Center for full platform insights.',
+        actions: [{ label: 'Open GP Admin Console', href: '/gp-admin', variant: 'primary' }],
+      });
     }
   };
 

@@ -25,6 +25,7 @@ import {
   getUserStorageKey,
   migrateLegacyArticlesIfAdmin,
 } from '@/lib/user-storage';
+import { showDashboardWarning } from '@/lib/dashboard-warning';
 
 interface TrendSummary {
   title: string;
@@ -189,7 +190,16 @@ export default function DashboardPage() {
           }
         }
       } catch {
-        console.warn('Dashboard article API unavailable; using user-scoped local articles.');
+        showDashboardWarning({
+          title: 'Cloud Sync Temporarily Unavailable',
+          message: 'Your saved articles are loaded safely from your user workspace cache, but live cloud sync could not connect right now.',
+          severity: 'warning',
+          hint: 'Retry syncing or review your saved drafts in My Articles.',
+          actions: [
+            { label: 'Retry Sync', onClick: () => window.location.reload(), variant: 'primary' },
+            { label: 'Open My Articles', href: '/dashboard/articles', variant: 'secondary' },
+          ],
+        });
       } finally {
         if (!cancelled) setLoadingArticles(false);
       }
@@ -214,7 +224,14 @@ export default function DashboardPage() {
           return;
         }
       } catch {
-        console.warn('Dashboard trend API unavailable; using browser-local trend cache.');
+        showDashboardWarning({
+          title: 'Trend Feed Could Not Refresh',
+          message: 'Live search trends failed to load, so cached recommendations are shown for your account.',
+          severity: 'info',
+          actions: [
+            { label: 'Open Trend Tracker', href: '/dashboard/trends', variant: 'primary' },
+          ],
+        });
       } finally {
         if (!cancelled) setLoadingTrends(false);
       }
@@ -278,7 +295,15 @@ export default function DashboardPage() {
         body: JSON.stringify({ id }),
       });
     } catch {
-      console.warn('Dashboard article delete failed on server.');
+      showDashboardWarning({
+        title: 'Server Delete Sync Failed',
+        message: 'The article was removed locally, but the server delete request failed.',
+        severity: 'warning',
+        actions: [
+          { label: 'Refresh Library', onClick: () => window.location.reload(), variant: 'primary' },
+          { label: 'Open My Articles', href: '/dashboard/articles', variant: 'secondary' },
+        ],
+      });
     }
   };
 
