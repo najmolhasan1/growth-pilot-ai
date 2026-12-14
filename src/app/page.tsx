@@ -677,6 +677,8 @@ export default function LandingPage() {
   const [isDesktopViewport, setIsDesktopViewport] = useState(false);
   const problemScrollRef = useRef<HTMLDivElement>(null);
   const programmaticScrollUntilRef = useRef(0);
+  const suiteSectionRef = useRef<HTMLDivElement>(null);
+  const suiteProgrammaticScrollUntilRef = useRef(0);
   const [textMouse, setTextMouse] = useState({ x: 0, y: 0 });
   const [isTextHovered, setIsTextHovered] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -720,6 +722,43 @@ export default function LandingPage() {
     const targetStops = [0, 0.33, 0.65, 0.96];
     const targetProgress = targetStops[clamped] ?? 0;
     programmaticScrollUntilRef.current = Date.now() + 700;
+    window.scrollTo({
+      top: sectionTop + scrollableDistance * targetProgress,
+      behavior: 'smooth',
+    });
+  };
+
+  const { scrollYProgress: suiteScrollProgress } = useScroll({
+    target: suiteSectionRef,
+    offset: ['start start', 'end end'],
+  });
+
+  useMotionValueEvent(suiteScrollProgress, 'change', (progress) => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) return;
+    if (Date.now() < suiteProgrammaticScrollUntilRef.current) return;
+    if (progress < 0.33) {
+      setActiveCategory('seo');
+    } else if (progress < 0.67) {
+      setActiveCategory('marketing');
+    } else {
+      setActiveCategory('creative');
+    }
+  });
+
+  const selectSuiteCategory = (id: string) => {
+    setActiveCategory(id);
+    const el = suiteSectionRef.current;
+    if (!el || typeof window === 'undefined' || window.innerWidth < 1024) return;
+    const rect = el.getBoundingClientRect();
+    const sectionTop = window.scrollY + rect.top;
+    const scrollableDistance = Math.max(1, el.offsetHeight - window.innerHeight);
+    const stopMap: Record<string, number> = {
+      seo: 0.08,
+      marketing: 0.5,
+      creative: 0.92,
+    };
+    const targetProgress = stopMap[id] ?? 0.08;
+    suiteProgrammaticScrollUntilRef.current = Date.now() + 700;
     window.scrollTo({
       top: sectionTop + scrollableDistance * targetProgress,
       behavior: 'smooth',
@@ -1112,15 +1151,15 @@ export default function LandingPage() {
 
 
         {/* ═══════════════════════════════════════════════════
-            FEATURES — Glassmorphic Interactive Suite
+            FEATURES — Glassmorphic Pinned Scroll Suite
         ═══════════════════════════════════════════════════ */}
-        <section id="features" className="relative py-16 sm:py-20 overflow-hidden bg-gradient-to-b from-[#fff8f5] via-[#fff4f0] to-[#fff8f5] dark:from-[#070709] dark:via-[#09080e] dark:to-[#050507] text-neutral-900 dark:text-white transition-colors duration-300">
+        <section id="features" ref={suiteSectionRef} className="relative py-16 lg:py-0 lg:h-[260vh] overflow-x-clip bg-gradient-to-b from-[#fff8f5] via-[#fff4f0] to-[#fff8f5] dark:from-[#070709] dark:via-[#09080e] dark:to-[#050507] text-neutral-900 dark:text-white transition-colors duration-300">
           {/* Ambient background glows */}
           <div className="pointer-events-none absolute -left-20 top-1/4 w-[750px] h-[750px] rounded-full bg-gradient-to-r from-[#FF4D42]/12 dark:from-[#FF4D42]/16 via-[#FF6A3D]/8 dark:via-[#FF6A3D]/10 to-transparent blur-[160px]" />
           <div className="pointer-events-none absolute -right-20 top-1/3 w-[650px] h-[650px] rounded-full bg-gradient-to-br from-[#FF4D42]/10 dark:from-[#FF4D42]/14 via-[#FF8526]/6 dark:via-[#FF8526]/8 to-transparent blur-[150px]" />
 
-          {/* Interactive Suite Container */}
-          <div className="w-full flex flex-col justify-center overflow-x-clip relative z-10">
+          {/* Sticky Fullscreen Viewport */}
+          <div className="lg:sticky lg:top-0 lg:h-screen w-full flex flex-col justify-center overflow-x-clip lg:pt-16 pb-2 sm:pb-3 relative z-10">
             {/* Header */}
             <motion.div
               initial="hidden"
@@ -1246,7 +1285,7 @@ export default function LandingPage() {
                             zIndex: isActive ? 30 : 20,
                           }}
                           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                          onClick={() => setActiveCategory(cat.id)}
+                          onClick={() => selectSuiteCategory(cat.id)}
                           className={`absolute cursor-pointer flex items-center gap-2.5 px-4 py-2.5 rounded-full transition-all duration-300 select-none whitespace-nowrap shadow-md group ${
                             isActive
                               ? 'bg-gradient-to-r from-[#FF4D42] via-[#FF622E] to-[#FF8A00] text-white shadow-[0_0_28px_rgba(255,85,51,0.7),inset_0_1px_1px_rgba(255,255,255,0.4)] border border-white/40 ring-1 ring-[#FF8A00]/40'
@@ -1342,7 +1381,7 @@ export default function LandingPage() {
                             <motion.div
                               key={s.id}
                               layout
-                              onClick={() => setActiveCategory(s.id)}
+                              onClick={() => selectSuiteCategory(s.id)}
                               initial={false}
                               animate={{ opacity: 0.4, scale: 0.92, y: 0 }}
                               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
@@ -1381,7 +1420,7 @@ export default function LandingPage() {
                             <motion.div
                               key={s.id}
                               layout
-                              onClick={() => setActiveCategory(s.id)}
+                              onClick={() => selectSuiteCategory(s.id)}
                               initial={false}
                               animate={{ opacity: 0.4, scale: 0.92, y: 0 }}
                               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
@@ -1478,7 +1517,7 @@ export default function LandingPage() {
                 {featureCategories.map((c) => (
                   <button
                     key={c.id}
-                    onClick={() => setActiveCategory(c.id)}
+                    onClick={() => selectSuiteCategory(c.id)}
                     className={`transition-all duration-300 rounded-full ${
                       activeCategory === c.id
                         ? 'w-7 h-2 bg-gradient-to-r from-[#FF473A] to-[#FF8526] shadow-[0_0_8px_rgba(255,85,51,0.6)]'
@@ -1488,7 +1527,7 @@ export default function LandingPage() {
                 ))}
               </div>
               <span className="text-[11px] font-mono text-neutral-500 dark:text-neutral-400 tracking-wider hidden sm:inline-block">
-                Click tabs to explore suites
+                Scroll down or click tabs to explore suites
               </span>
             </div>
           </div>
