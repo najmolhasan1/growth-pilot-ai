@@ -130,6 +130,12 @@ select {
   .animate-glow {
     animation: glow 4s ease-in-out infinite alternate;
   }
+  .animate-marquee-left {
+    animation: marquee-left 42s linear infinite;
+  }
+  .animate-marquee-right {
+    animation: marquee-right 46s linear infinite;
+  }
 }
 
 @keyframes glow {
@@ -138,6 +144,24 @@ select {
   }
   to {
     box-shadow: 0 0 40px rgba(255, 85, 51, 0.45);
+  }
+}
+
+@keyframes marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes marquee-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
   }
 }
 

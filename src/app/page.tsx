@@ -591,41 +591,96 @@ const partnerLogos = [
   },
 ];
 
-const testimonials = [
+const testimonialsRow1 = [
   {
     quote: 'GrowthPilot AI cut our content planning time by 80%. The SEO checks and topic ideas are genuinely useful — not generic AI fluff.',
     name: 'Rahat Ahmed',
     role: 'Head of Growth',
     company: 'Nexora',
-    metric: '-80% Planning Time',
+    tag: 'SEO Workflow',
+    badgeClass: 'bg-[#FF5533] text-white',
+    surfaceClass: 'bg-gradient-to-br from-[#fff7f4] via-white to-[#fff2ec] dark:from-[#190f0d] dark:via-[#110c0c] dark:to-[#0c0c10]',
     avatar: 'RA',
     rating: 5,
   },
   {
-    quote: 'The video kit is a game changer. We turn one long video into a full week of content in minutes. The hooks and shorts scripts are surprisingly good.',
+    quote: 'The video kit is a game changer. We turn one long video into a full week of content in minutes with sharp hooks and scripts.',
     name: 'Farzana Haque',
     role: 'Marketing Lead',
     company: 'BrightPath',
-    metric: '1 Video → 1 Week',
+    tag: 'Video Kit',
+    badgeClass: 'bg-violet-600 text-white',
+    surfaceClass: 'bg-gradient-to-br from-[#f8f5ff] via-white to-[#f4f0ff] dark:from-[#14101c] dark:via-[#0e0c14] dark:to-[#0c0c10]',
     avatar: 'FH',
     rating: 5,
   },
   {
-    quote: 'We love the Bangla and English support. Our campaigns feel local and our brand stays consistent. Launch Pack saved us 20+ hours on our last product drop.',
+    quote: 'Bangla and English support works cleanly out of the box. Launch Pack saved our team 20+ hours on our last product drop.',
     name: 'Tanvir Rahman',
     role: 'Founder',
     company: 'ShopNest',
-    metric: '20+ hrs Saved',
+    tag: 'Launch Pack',
+    badgeClass: 'bg-emerald-600 text-white',
+    surfaceClass: 'bg-gradient-to-br from-[#f3fbf7] via-white to-[#eefaf3] dark:from-[#0d1914] dark:via-[#0c1210] dark:to-[#0c0c10]',
     avatar: 'TR',
     rating: 5,
   },
   {
-    quote: 'Strategy Audit gave us clarity we never had. It diagnosed our funnel gaps and told us exactly what to fix. Like hiring a consultant for $49/mo.',
+    quote: 'Strategy Audit diagnosed our funnel leaks in under a minute and gave clear action steps — like hiring an agency strategist.',
     name: 'Anika Islam',
     role: 'CEO',
     company: 'EduSpark',
-    metric: 'Full Funnel Audit',
+    tag: 'Strategy Audit',
+    badgeClass: 'bg-rose-600 text-white',
+    surfaceClass: 'bg-gradient-to-br from-[#fff5f7] via-white to-[#ffeff3] dark:from-[#1b0e12] dark:via-[#120b0e] dark:to-[#0c0c10]',
     avatar: 'AI',
+    rating: 5,
+  },
+];
+
+const testimonialsRow2 = [
+  {
+    quote: 'Brand Brain keeps our product tone consistent across every blog post, email flow, and SMS drop without re-prompting every time.',
+    name: 'Nafis Chowdhury',
+    role: 'Growth Manager',
+    company: 'Paymate',
+    tag: 'Brand Brain',
+    badgeClass: 'bg-sky-600 text-white',
+    surfaceClass: 'bg-gradient-to-br from-[#f2f9ff] via-white to-[#ecf6ff] dark:from-[#0d161f] dark:via-[#0b1016] dark:to-[#0c0c10]',
+    avatar: 'NC',
+    rating: 5,
+  },
+  {
+    quote: 'We publish directly to WordPress with clean H2/H3 structure and meta tags preserved. Zero manual copy-pasting anymore.',
+    name: 'Sadia Karim',
+    role: 'Content Lead',
+    company: 'Brandify',
+    tag: 'WordPress Sync',
+    badgeClass: 'bg-amber-600 text-white',
+    surfaceClass: 'bg-gradient-to-br from-[#fffaf1] via-white to-[#fff5e4] dark:from-[#1a140b] dark:via-[#120f0a] dark:to-[#0c0c10]',
+    avatar: 'SK',
+    rating: 5,
+  },
+  {
+    quote: 'Keyword clustering surfaced 40+ low-competition buyer terms our manual tools missed completely. Organic traffic doubled in 6 weeks.',
+    name: 'Mehedi Hasan',
+    role: 'SEO Director',
+    company: 'CodeCraft',
+    tag: 'Keyword Suite',
+    badgeClass: 'bg-indigo-600 text-white',
+    surfaceClass: 'bg-gradient-to-br from-[#f5f6ff] via-white to-[#eef0ff] dark:from-[#101220] dark:via-[#0c0d16] dark:to-[#0c0c10]',
+    avatar: 'MH',
+    rating: 5,
+  },
+  {
+    quote: 'Replacing five disconnected tools with one workspace immediately simplified our weekly sprint from planning to live social ads.',
+    name: 'Tasnim Jahan',
+    role: 'Head of Marketing',
+    company: 'LaunchHub',
+    tag: 'All-in-One Suite',
+    badgeClass: 'bg-gradient-to-r from-[#FF473A] to-[#FF8526] text-white',
+    surfaceClass: 'bg-gradient-to-br from-[#fff7f3] via-white to-[#ffefe7] dark:from-[#190f0c] dark:via-[#110c0b] dark:to-[#0c0c10]',
+    avatar: 'TJ',
     rating: 5,
   },
 ];
@@ -1867,125 +1922,160 @@ export default function LandingPage() {
         </section>
 
         {/* ═══════════════════════════════════════════════════
-            TESTIMONIALS & SOCIAL PROOF — Modern Editorial Grid + SVG Logos
+            TESTIMONIALS & SOCIAL PROOF — 2-Row Auto-Scroll Marquee + SVG Logos
         ═══════════════════════════════════════════════════ */}
-        <section className="px-4 sm:px-6 py-20 sm:py-24 relative overflow-x-clip">
+        <section className="py-20 sm:py-24 relative overflow-x-clip">
           {/* Subtle Ambient Glow */}
           <div className="pointer-events-none absolute left-1/2 top-1/3 h-[420px] w-[760px] -translate-x-1/2 rounded-full bg-gradient-to-r from-[#FF4D42]/8 via-[#FF8A00]/8 to-transparent blur-[140px]" />
 
-          <div className="mx-auto max-w-6xl relative z-10">
-            {/* Header + Social Proof Rating Pill */}
+          <div className="relative z-10">
+            {/* Centered Editorial Header */}
             <motion.div
               initial="hidden"
               whileInView="visible"
               viewport={{ once: true }}
               variants={stagger}
-              className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-12"
+              className="mx-auto max-w-6xl px-4 sm:px-6 text-center mb-10 sm:mb-12"
             >
-              <div>
-                <motion.p variants={fadeUp} className="mb-2.5 text-[10px] sm:text-xs font-black uppercase tracking-[0.35em] text-[#FF5533] dark:text-[#FF7A45]">
-                  Trusted By Growth Teams
-                </motion.p>
-                <motion.h2 variants={fadeUp} className="text-3xl font-black tracking-tight text-neutral-900 dark:text-white sm:text-5xl">
-                  Real teams.{' '}
-                  <span className="bg-gradient-to-r from-[#FF4D42] via-[#FF6A3D] to-[#FF8A00] bg-clip-text text-transparent">
-                    Real results.
-                  </span>
-                </motion.h2>
-              </div>
-
-              <motion.div
-                variants={fadeUp}
-                className="inline-flex items-center gap-3 self-start md:self-auto rounded-2xl border border-neutral-200/90 dark:border-white/[0.1] bg-white/90 dark:bg-[#0d0d11]/90 px-4 py-2.5 shadow-sm backdrop-blur-xl"
-              >
-                <div className="flex items-center gap-0.5 text-amber-500 dark:text-amber-400">
-                  {Array.from({ length: 5 }).map((_, idx) => (
-                    <Star key={idx} size={14} fill="currentColor" />
-                  ))}
-                </div>
-                <span className="h-4 w-px bg-neutral-200 dark:bg-white/10" />
-                <span className="text-xs font-bold text-neutral-800 dark:text-neutral-200">
-                  4.9/5 <span className="font-medium text-neutral-500 dark:text-neutral-400">from 500+ teams</span>
+              <motion.p variants={fadeUp} className="mb-2.5 text-[10px] sm:text-xs font-black uppercase tracking-[0.35em] text-[#FF5533] dark:text-[#FF7A45]">
+                Trusted By Growth Teams
+              </motion.p>
+              <motion.h2 variants={fadeUp} className="text-3xl font-black tracking-tight text-neutral-900 dark:text-white sm:text-5xl">
+                Real teams.{' '}
+                <span className="bg-gradient-to-r from-[#FF4D42] via-[#FF6A3D] to-[#FF8A00] bg-clip-text text-transparent">
+                  Real results.
                 </span>
-              </motion.div>
+              </motion.h2>
             </motion.div>
 
-            {/* Modern 2x2 Editorial Bento Review Grid */}
-            <div className="grid gap-5 md:grid-cols-2">
-              {testimonials.map((item, i) => {
-                const companyLogo = partnerLogos.find((l) => l.name === item.company);
-                return (
-                  <motion.article
-                    key={item.name}
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: i * 0.06, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                    className="group relative rounded-3xl border border-neutral-200/90 dark:border-white/[0.08] bg-white/95 dark:bg-[#0c0c10]/90 p-6 sm:p-7 shadow-lg shadow-neutral-200/40 dark:shadow-[0_18px_45px_-20px_rgba(0,0,0,0.85)] hover:border-[#FF5533]/40 dark:hover:border-[#FF6A3D]/40 transition-all duration-300 flex flex-col justify-between overflow-hidden"
-                  >
-                    {/* Subtle hover corner shimmer */}
-                    <div className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full bg-[#FF5533]/10 blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+            {/* Full-Width 2-Row Auto-Scrolling Review Marquee */}
+            <div className="space-y-5 w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
+              {/* Row 1: Scrolls Left */}
+              <div className="flex w-max animate-marquee-left hover:[animation-play-state:paused]">
+                {[0, 1].map((dup) => (
+                  <div key={dup} aria-hidden={dup === 1} className="flex shrink-0 gap-5 pr-5">
+                    {testimonialsRow1.map((item) => {
+                      const companyLogo = partnerLogos.find((l) => l.name === item.company);
+                      return (
+                        <article
+                          key={`${dup}-${item.name}`}
+                          className={`w-[320px] sm:w-[400px] shrink-0 rounded-2xl border border-neutral-200/90 dark:border-white/[0.08] ${item.surfaceClass} p-5 sm:p-6 shadow-sm dark:shadow-[0_12px_35px_-18px_rgba(0,0,0,0.85)] flex flex-col justify-between transition-colors hover:border-[#FF5533]/35`}
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-2 mb-4">
+                              <span className={`inline-flex items-center rounded-md px-2.5 py-1 text-[11px] font-bold tracking-tight shadow-xs ${item.badgeClass}`}>
+                                {item.tag}
+                              </span>
+                              <div className="flex items-center gap-0.5 text-amber-500 dark:text-amber-400">
+                                {Array.from({ length: item.rating }).map((_, idx) => (
+                                  <Star key={idx} size={13} fill="currentColor" />
+                                ))}
+                              </div>
+                            </div>
 
-                    <div>
-                      {/* Top Row: Stars + Outcome Pill */}
-                      <div className="flex items-center justify-between gap-3 mb-5">
-                        <div className="flex items-center gap-1 text-amber-500 dark:text-amber-400">
-                          {Array.from({ length: item.rating }).map((_, idx) => (
-                            <Star key={idx} size={13} fill="currentColor" />
-                          ))}
-                        </div>
-                        <span className="rounded-full border border-[#FF5533]/25 bg-orange-500/10 px-3 py-1 text-[11px] font-bold text-[#d93818] dark:text-[#ff9c73]">
-                          {item.metric}
-                        </span>
-                      </div>
+                            <p className="text-xs sm:text-[13.5px] leading-relaxed font-medium text-neutral-700 dark:text-neutral-200">
+                              &ldquo;{item.quote}&rdquo;
+                            </p>
+                          </div>
 
-                      {/* Quote */}
-                      <p className="text-sm sm:text-[15px] leading-relaxed font-medium text-neutral-800 dark:text-neutral-200">
-                        &ldquo;{item.quote}&rdquo;
-                      </p>
-                    </div>
+                          <div className="mt-5 pt-3.5 border-t border-neutral-200/75 dark:border-white/[0.06] flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#FF473A] to-[#FF8526] text-white text-xs font-black shadow-sm">
+                                {item.avatar}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-xs sm:text-sm font-bold text-neutral-900 dark:text-white truncate">{item.name}</p>
+                                <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+                                  {item.role}, {item.company}
+                                </p>
+                              </div>
+                            </div>
 
-                    {/* Footer: Author + Company Emblem */}
-                    <div className="mt-6 pt-4 border-t border-neutral-200/80 dark:border-white/[0.06] flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#FF473A] to-[#FF8526] text-white text-xs font-black shadow-md shadow-orange-500/20 ring-2 ring-orange-500/15">
-                          {item.avatar}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-sm font-bold text-neutral-900 dark:text-white truncate">{item.name}</p>
-                          <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate">
-                            {item.role}, {item.company}
-                          </p>
-                        </div>
-                      </div>
+                            {companyLogo && (
+                              <span className="text-neutral-500 dark:text-neutral-400 shrink-0" title={companyLogo.name}>
+                                {companyLogo.mark}
+                              </span>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
 
-                      {companyLogo && (
-                        <div className="hidden sm:inline-flex items-center gap-2 rounded-xl border border-neutral-200/80 dark:border-white/[0.07] bg-neutral-50/90 dark:bg-white/[0.03] px-3 py-1.5 text-neutral-700 dark:text-neutral-300 shrink-0">
-                          {companyLogo.mark}
-                          <span className="text-xs font-bold tracking-tight">{companyLogo.name}</span>
-                        </div>
-                      )}
-                    </div>
-                  </motion.article>
-                );
-              })}
+              {/* Row 2: Scrolls Right */}
+              <div className="flex w-max animate-marquee-right hover:[animation-play-state:paused]">
+                {[0, 1].map((dup) => (
+                  <div key={dup} aria-hidden={dup === 1} className="flex shrink-0 gap-5 pr-5">
+                    {testimonialsRow2.map((item) => {
+                      const companyLogo = partnerLogos.find((l) => l.name === item.company);
+                      return (
+                        <article
+                          key={`${dup}-${item.name}`}
+                          className={`w-[320px] sm:w-[400px] shrink-0 rounded-2xl border border-neutral-200/90 dark:border-white/[0.08] ${item.surfaceClass} p-5 sm:p-6 shadow-sm dark:shadow-[0_12px_35px_-18px_rgba(0,0,0,0.85)] flex flex-col justify-between transition-colors hover:border-[#FF5533]/35`}
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-2 mb-4">
+                              <span className={`inline-flex items-center rounded-md px-2.5 py-1 text-[11px] font-bold tracking-tight shadow-xs ${item.badgeClass}`}>
+                                {item.tag}
+                              </span>
+                              <div className="flex items-center gap-0.5 text-amber-500 dark:text-amber-400">
+                                {Array.from({ length: item.rating }).map((_, idx) => (
+                                  <Star key={idx} size={13} fill="currentColor" />
+                                ))}
+                              </div>
+                            </div>
+
+                            <p className="text-xs sm:text-[13.5px] leading-relaxed font-medium text-neutral-700 dark:text-neutral-200">
+                              &ldquo;{item.quote}&rdquo;
+                            </p>
+                          </div>
+
+                          <div className="mt-5 pt-3.5 border-t border-neutral-200/75 dark:border-white/[0.06] flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#FF473A] to-[#FF8526] text-white text-xs font-black shadow-sm">
+                                {item.avatar}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-xs sm:text-sm font-bold text-neutral-900 dark:text-white truncate">{item.name}</p>
+                                <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+                                  {item.role}, {item.company}
+                                </p>
+                              </div>
+                            </div>
+
+                            {companyLogo && (
+                              <span className="text-neutral-500 dark:text-neutral-400 shrink-0" title={companyLogo.name}>
+                                {companyLogo.mark}
+                              </span>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
             </div>
 
             {/* Company Logos Bar with Custom Vector SVG Marks */}
-            <div className="mt-12 rounded-3xl border border-neutral-200/80 dark:border-white/[0.07] bg-white/75 dark:bg-white/[0.02] px-4 py-6 sm:px-8 backdrop-blur-xl">
-              <p className="text-center text-[10px] font-black uppercase tracking-[0.28em] text-neutral-500 dark:text-neutral-500 mb-5">
-                Powering Marketing &amp; SEO Teams At
-              </p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-                {partnerLogos.map((logo) => (
-                  <div
-                    key={logo.name}
-                    className="group flex items-center justify-center gap-2.5 rounded-2xl border border-neutral-200/70 dark:border-white/[0.06] bg-white/90 dark:bg-white/[0.02] px-4 py-3 text-neutral-700 dark:text-neutral-300 hover:border-[#FF5533]/40 hover:text-neutral-950 dark:hover:text-white transition-all duration-200 shadow-xs dark:shadow-none"
-                  >
-                    {logo.mark}
-                    <span className="text-sm font-extrabold tracking-tight">{logo.name}</span>
-                  </div>
-                ))}
+            <div className="mx-auto max-w-6xl px-4 sm:px-6 mt-12">
+              <div className="rounded-3xl border border-neutral-200/80 dark:border-white/[0.07] bg-white/75 dark:bg-white/[0.02] px-4 py-6 sm:px-8 backdrop-blur-xl">
+                <p className="text-center text-[10px] font-black uppercase tracking-[0.28em] text-neutral-500 dark:text-neutral-500 mb-5">
+                  Powering Marketing &amp; SEO Teams At
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                  {partnerLogos.map((logo) => (
+                    <div
+                      key={logo.name}
+                      className="group flex items-center justify-center gap-2.5 rounded-2xl border border-neutral-200/70 dark:border-white/[0.06] bg-white/90 dark:bg-white/[0.02] px-4 py-3 text-neutral-700 dark:text-neutral-300 hover:border-[#FF5533]/40 hover:text-neutral-950 dark:hover:text-white transition-all duration-200 shadow-xs dark:shadow-none"
+                    >
+                      {logo.mark}
+                      <span className="text-sm font-extrabold tracking-tight">{logo.name}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
