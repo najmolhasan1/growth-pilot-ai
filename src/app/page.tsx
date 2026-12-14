@@ -2058,55 +2058,72 @@ export default function LandingPage() {
 
 
         {/* ═══════════════════════════════════════════════════
-            FINAL CTA — Strong Close
+            FINAL CTA — Architectural Spotlight Close
         ═══════════════════════════════════════════════════ */}
-        <section className="px-6 pb-24 max-w-7xl mx-auto">
+        <section className="px-4 sm:px-6 pb-20 sm:pb-24 max-w-6xl mx-auto">
           <motion.div
-            initial={{ opacity: 0, y: 25 }}
+            initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="relative overflow-hidden rounded-[2.5rem] border border-foreground/[0.05] dark:border-white/[0.07] bg-gradient-to-r from-orange-500/10 via-red-500/10 to-amber-500/5 dark:from-orange-700/20 dark:via-red-700/20 dark:to-amber-600/15 p-8 sm:p-14 shadow-xl"
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="relative overflow-hidden rounded-[2rem] border border-neutral-200/90 dark:border-white/[0.1] bg-gradient-to-b from-white via-[#fff9f6] to-[#fff1ea] dark:from-[#120c0b] dark:via-[#0b090b] dark:to-[#09090d] px-6 py-12 sm:px-14 sm:py-16 shadow-2xl shadow-orange-500/10 dark:shadow-[0_30px_90px_-20px_rgba(0,0,0,0.9)]"
           >
-            {/* Background spotlight */}
-            <div className="absolute right-0 top-0 w-96 h-96 bg-orange-500/12 rounded-full blur-[120px] pointer-events-none" />
-            <div className="absolute left-0 bottom-0 w-64 h-64 bg-[#FF473A]/10 rounded-full blur-[100px] pointer-events-none" />
+            {/* Top Glowing Rim Line */}
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#FF5533] to-transparent opacity-80" />
 
-            <div className="relative z-10 grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
-              <div className="flex items-start gap-6">
-                <div className="hidden h-16 w-16 shrink-0 items-center justify-center rounded-3xl bg-orange-500/20 text-[#FF5533] dark:bg-white/10 dark:text-white sm:flex border border-orange-500/15">
-                  <Sparkles size={30} className="animate-pulse text-[#FF6A3D]" />
-                </div>
-                <div>
-                  <h2 className="text-3xl font-black tracking-tight text-foreground sm:text-4xl">
-                    Ready to build your{' '}
-                    <span className="bg-gradient-to-r from-[#FF4D42] via-[#FF6A3D] to-[#FF8A00] bg-clip-text text-transparent">
-                      AI growth engine
-                    </span>
-                    ?
-                  </h2>
-                  <p className="mt-3 max-w-xl text-sm leading-7 text-muted-foreground">
-                    Start your 7-day free trial and see the workflow in action.
-                  </p>
-                </div>
+            {/* Subtle Radial Grid Backdrop */}
+            <div className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-15 dark:opacity-10 [mask-image:radial-gradient(ellipse_at_center,black_35%,transparent_80%)]" />
+
+            {/* Ambient Sunset Glows */}
+            <div className="pointer-events-none absolute left-1/2 -top-24 h-64 w-[520px] -translate-x-1/2 rounded-full bg-gradient-to-r from-[#FF4D42]/20 via-[#FF6A3D]/20 to-[#FF8A00]/20 blur-[90px]" />
+            <div className="pointer-events-none absolute -right-16 -bottom-16 h-60 w-60 rounded-full bg-[#FF8A00]/15 dark:bg-[#FF5533]/20 blur-[90px]" />
+
+            <div className="relative z-10 mx-auto max-w-2xl text-center">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#FF5533]/25 bg-orange-500/10 px-4 py-1.5 text-[10px] font-black uppercase tracking-[0.28em] text-[#FF5533] dark:text-[#FF8547] backdrop-blur-md">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#FF5533] animate-pulse" />
+                <span>7-Day Free Trial</span>
               </div>
-              <div className="shrink-0 w-full sm:w-auto">
-                <NextLink href="/auth?next=/dashboard" className="block w-full sm:w-auto">
+
+              <h2 className="mt-5 text-3xl font-black tracking-tight text-neutral-900 dark:text-white sm:text-5xl leading-[1.1]">
+                Ready to build your{' '}
+                <span className="bg-gradient-to-r from-[#FF4D42] via-[#FF6A3D] to-[#FF8A00] bg-clip-text text-transparent">
+                  AI growth engine
+                </span>
+                ?
+              </h2>
+
+              <p className="mt-4 text-sm sm:text-base text-neutral-600 dark:text-neutral-400">
+                Launch SEO content, keyword strategy, and multi-channel campaigns in minutes.
+              </p>
+
+              <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5">
+                <NextLink href="/auth?next=/dashboard" className="w-full sm:w-auto">
                   <motion.button
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    className="inline-flex h-[54px] w-full sm:w-auto sm:min-w-[220px] items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-[#FF473A] via-[#FF622E] to-[#FF8526] hover:from-[#E6392D] hover:to-[#E57118] px-9 text-[15px] font-black text-white shadow-xl shadow-orange-500/25 hover:shadow-orange-500/40 transition-all cursor-pointer"
+                    className="inline-flex h-[52px] w-full sm:w-auto sm:min-w-[210px] items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-[#FF473A] via-[#FF622E] to-[#FF8526] hover:from-[#E6392D] hover:to-[#E57118] px-8 text-[15px] font-black text-white shadow-xl shadow-orange-500/25 hover:shadow-orange-500/40 transition-all cursor-pointer"
                   >
                     Start Free Trial <ArrowRight size={18} />
                   </motion.button>
                 </NextLink>
-                <div className="mt-4 flex flex-wrap justify-center gap-4 text-xs font-semibold text-muted-foreground">
-                  <span className="inline-flex items-center gap-2">
-                    <CheckCircle2 size={14} className="text-emerald-600 dark:text-emerald-400" /> No credit card required
-                  </span>
-                  <span className="inline-flex items-center gap-2">
-                    <CheckCircle2 size={14} className="text-emerald-600 dark:text-emerald-400" /> Cancel anytime
-                  </span>
-                </div>
+                <a
+                  href="#pricing"
+                  className="inline-flex h-[52px] w-full sm:w-auto sm:min-w-[170px] items-center justify-center gap-2 rounded-2xl border border-neutral-300 dark:border-white/15 bg-white/80 dark:bg-white/[0.04] px-7 text-sm font-bold text-neutral-800 dark:text-white hover:bg-neutral-100 dark:hover:bg-white/10 transition-all"
+                >
+                  View Pricing
+                </a>
+              </div>
+
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-x-7 gap-y-2 text-xs font-semibold text-neutral-600 dark:text-neutral-400">
+                <span className="inline-flex items-center gap-2">
+                  <CheckCircle2 size={14} className="text-emerald-600 dark:text-emerald-400" /> No credit card required
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <CheckCircle2 size={14} className="text-emerald-600 dark:text-emerald-400" /> Full access for 7 days
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <CheckCircle2 size={14} className="text-emerald-600 dark:text-emerald-400" /> Cancel anytime
+                </span>
               </div>
             </div>
           </motion.div>
