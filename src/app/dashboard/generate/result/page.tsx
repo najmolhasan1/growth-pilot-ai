@@ -444,7 +444,7 @@ export default function ResultPage() {
               </a>
               <a href="#" download={`${exportFileName}.docx`}
                 onClick={event => prepareDownload(event, buildDocx(exportArticle), 'docx')}
-                className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-[#FF473A] via-[#FF622E] to-[#FF8526] hover:from-[#FF5547] hover:to-[#FF9036] rounded-xl text-xs font-bold hover:scale-[1.02] transition-all shadow-lg shadow-[#FF5533]/25 text-white">
+                className="flex items-center gap-2 px-3.5 py-2.5 bg-muted/50 border border-border rounded-xl text-xs font-bold text-foreground hover:border-[#FF5533]/40 hover:bg-orange-500/10 transition-all">
                 <Download size={13} /> Word (.docx)
               </a>
               <a href="#" download={`${exportFileName}.doc`}
