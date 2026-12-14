@@ -62,6 +62,13 @@ export interface GP2IntegrationsConfig {
   shopifyStoreUrl?: string;
 }
 
+import {
+  fetchWorkspaceData,
+  getClientAuthContext,
+  getUserStorageKey,
+  saveWorkspaceData,
+} from './user-storage';
+
 const STORAGE_KEYS = {
   LEADS: 'gp2_leads_data',
   CATALOG: 'gp2_catalog_data',
@@ -69,6 +76,29 @@ const STORAGE_KEYS = {
   EVENTS: 'gp2_events_data',
   CONFIG: 'gp2_integrations_config',
 };
+
+let cachedGp2Token: string | null = null;
+let cachedGp2UserId: string | null = null;
+
+function scopedKey(baseKey: string): string {
+  if (typeof window === 'undefined') return `${baseKey}_guest`;
+  const uid = cachedGp2UserId || localStorage.getItem('gp_active_workspace_user_id');
+  return getUserStorageKey(baseKey, uid);
+}
+
+function syncKeyAsync(workspaceKey: string, value: unknown) {
+  if (cachedGp2Token) {
+    void saveWorkspaceData(workspaceKey, value, cachedGp2Token);
+    return;
+  }
+  void getClientAuthContext().then((auth) => {
+    cachedGp2Token = auth.accessToken;
+    cachedGp2UserId = auth.userId;
+    if (auth.accessToken) {
+      void saveWorkspaceData(workspaceKey, value, auth.accessToken);
+    }
+  });
+}
 
 // Initial default seed leads
 const DEFAULT_LEADS: GP2Lead[] = [
@@ -145,11 +175,34 @@ const DEFAULT_CATALOG: GP2CatalogItem[] = [
 ];
 
 export const GP2Storage = {
+  async hydrateFromCloud() {
+    const auth = await getClientAuthContext();
+    cachedGp2UserId = auth.userId;
+    cachedGp2Token = auth.accessToken;
+    if (!auth.accessToken || typeof window === 'undefined') return null;
+
+    const [leads, catalog, campaigns, events, config] = await Promise.all([
+      fetchWorkspaceData<GP2Lead[]>('gp2_leads', auth.accessToken),
+      fetchWorkspaceData<GP2CatalogItem[]>('gp2_catalog', auth.accessToken),
+      fetchWorkspaceData<GP2SavedCampaign[]>('gp2_campaigns', auth.accessToken),
+      fetchWorkspaceData<GP2TrackingEvent[]>('gp2_events', auth.accessToken),
+      fetchWorkspaceData<GP2IntegrationsConfig>('gp2_config', auth.accessToken),
+    ]);
+
+    if (Array.isArray(leads)) localStorage.setItem(scopedKey(STORAGE_KEYS.LEADS), JSON.stringify(leads));
+    if (Array.isArray(catalog)) localStorage.setItem(scopedKey(STORAGE_KEYS.CATALOG), JSON.stringify(catalog));
+    if (Array.isArray(campaigns)) localStorage.setItem(scopedKey(STORAGE_KEYS.CAMPAIGNS), JSON.stringify(campaigns));
+    if (Array.isArray(events)) localStorage.setItem(scopedKey(STORAGE_KEYS.EVENTS), JSON.stringify(events));
+    if (config) localStorage.setItem(scopedKey(STORAGE_KEYS.CONFIG), JSON.stringify(config));
+
+    return { leads, catalog, campaigns, events, config };
+  },
+
   // Leads Management
   getLeads(): GP2Lead[] {
     if (typeof window === 'undefined') return DEFAULT_LEADS;
     try {
-      const data = localStorage.getItem(STORAGE_KEYS.LEADS);
+      const data = localStorage.getItem(scopedKey(STORAGE_KEYS.LEADS));
       return data ? JSON.parse(data) : DEFAULT_LEADS;
     } catch {
       return DEFAULT_LEADS;
@@ -166,24 +219,27 @@ export const GP2Storage = {
     } else {
       updated = [lead, ...current];
     }
-    localStorage.setItem(STORAGE_KEYS.LEADS, JSON.stringify(updated));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.LEADS), JSON.stringify(updated));
+    syncKeyAsync('gp2_leads', updated);
   },
   updateLeadStatus(leadId: string, status: GP2Lead['status']) {
     if (typeof window === 'undefined') return;
     const current = this.getLeads().map(l => (l.id === leadId ? { ...l, status } : l));
-    localStorage.setItem(STORAGE_KEYS.LEADS, JSON.stringify(current));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.LEADS), JSON.stringify(current));
+    syncKeyAsync('gp2_leads', current);
   },
   deleteLead(leadId: string) {
     if (typeof window === 'undefined') return;
     const filtered = this.getLeads().filter(l => l.id !== leadId);
-    localStorage.setItem(STORAGE_KEYS.LEADS, JSON.stringify(filtered));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.LEADS), JSON.stringify(filtered));
+    syncKeyAsync('gp2_leads', filtered);
   },
 
   // Catalog Management
   getCatalog(): GP2CatalogItem[] {
     if (typeof window === 'undefined') return DEFAULT_CATALOG;
     try {
-      const data = localStorage.getItem(STORAGE_KEYS.CATALOG);
+      const data = localStorage.getItem(scopedKey(STORAGE_KEYS.CATALOG));
       return data ? JSON.parse(data) : DEFAULT_CATALOG;
     } catch {
       return DEFAULT_CATALOG;
@@ -200,19 +256,21 @@ export const GP2Storage = {
     } else {
       updated = [item, ...current];
     }
-    localStorage.setItem(STORAGE_KEYS.CATALOG, JSON.stringify(updated));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.CATALOG), JSON.stringify(updated));
+    syncKeyAsync('gp2_catalog', updated);
   },
   deleteCatalogItem(itemId: string) {
     if (typeof window === 'undefined') return;
     const filtered = this.getCatalog().filter(c => c.id !== itemId);
-    localStorage.setItem(STORAGE_KEYS.CATALOG, JSON.stringify(filtered));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.CATALOG), JSON.stringify(filtered));
+    syncKeyAsync('gp2_catalog', filtered);
   },
 
   // Campaigns Management
   getCampaigns(): GP2SavedCampaign[] {
     if (typeof window === 'undefined') return [];
     try {
-      const data = localStorage.getItem(STORAGE_KEYS.CAMPAIGNS);
+      const data = localStorage.getItem(scopedKey(STORAGE_KEYS.CAMPAIGNS));
       return data ? JSON.parse(data) : [];
     } catch {
       return [];
@@ -222,19 +280,21 @@ export const GP2Storage = {
     if (typeof window === 'undefined') return;
     const current = this.getCampaigns();
     const updated = [campaign, ...current.filter(c => c.id !== campaign.id)];
-    localStorage.setItem(STORAGE_KEYS.CAMPAIGNS, JSON.stringify(updated));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.CAMPAIGNS), JSON.stringify(updated));
+    syncKeyAsync('gp2_campaigns', updated);
   },
   deleteCampaign(campaignId: string) {
     if (typeof window === 'undefined') return;
     const filtered = this.getCampaigns().filter(c => c.id !== campaignId);
-    localStorage.setItem(STORAGE_KEYS.CAMPAIGNS, JSON.stringify(filtered));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.CAMPAIGNS), JSON.stringify(filtered));
+    syncKeyAsync('gp2_campaigns', filtered);
   },
 
   // Events Log
   getEvents(): GP2TrackingEvent[] {
     if (typeof window === 'undefined') return [];
     try {
-      const data = localStorage.getItem(STORAGE_KEYS.EVENTS);
+      const data = localStorage.getItem(scopedKey(STORAGE_KEYS.EVENTS));
       return data ? JSON.parse(data) : [];
     } catch {
       return [];
@@ -244,18 +304,20 @@ export const GP2Storage = {
     if (typeof window === 'undefined') return;
     const current = this.getEvents();
     const updated = [evt, ...current].slice(0, 50); // keep latest 50 events
-    localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(updated));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.EVENTS), JSON.stringify(updated));
+    syncKeyAsync('gp2_events', updated);
   },
   clearEvents() {
     if (typeof window === 'undefined') return;
-    localStorage.removeItem(STORAGE_KEYS.EVENTS);
+    localStorage.removeItem(scopedKey(STORAGE_KEYS.EVENTS));
+    syncKeyAsync('gp2_events', []);
   },
 
   // Integrations Config
   getConfig(): GP2IntegrationsConfig {
     if (typeof window === 'undefined') return {};
     try {
-      const data = localStorage.getItem(STORAGE_KEYS.CONFIG);
+      const data = localStorage.getItem(scopedKey(STORAGE_KEYS.CONFIG));
       return data ? JSON.parse(data) : {};
     } catch {
       return {};
@@ -263,6 +325,7 @@ export const GP2Storage = {
   },
   saveConfig(cfg: GP2IntegrationsConfig) {
     if (typeof window === 'undefined') return;
-    localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(cfg));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.CONFIG), JSON.stringify(cfg));
+    syncKeyAsync('gp2_config', cfg);
   },
 };

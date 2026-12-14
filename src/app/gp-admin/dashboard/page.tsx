@@ -8,11 +8,22 @@ import {
   Edit3, Trash2, Loader2, LogOut, ShieldCheck, Zap, Check,
   X, AlertCircle, CheckCircle2, UserPlus, Crown,
   Clock, BarChart3, Settings2, Globe, FileText, MessageSquare,
-  ChevronRight, Menu, LayoutDashboard,
+  ChevronRight, Menu, LayoutDashboard, Eye, Brain, Bookmark,
   Bell, HelpCircle, ExternalLink, Shield, Cpu,
 } from 'lucide-react';
 
 type TabKey = 'overview' | 'users' | 'limits' | 'activity';
+
+interface UserWorkspaceStats {
+  words: number;
+  articles?: number;
+  keywords: number;
+  marketing: number;
+  audits?: number;
+  bookmarks?: number;
+  brandConfigured?: boolean;
+  lastActivityAt?: string | null;
+}
 
 interface AdminUser {
   id: string;
@@ -23,7 +34,38 @@ interface AdminUser {
   role: string;
   created_at: string;
   last_sign_in?: string;
-  stats: { words: number; keywords: number; marketing: number };
+  stats: UserWorkspaceStats;
+}
+
+interface WorkspaceActivityEvent {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  type: 'article' | 'keyword' | 'marketing' | 'audit' | 'bookmark' | 'brand';
+  title: string;
+  detail: string;
+  timestamp: string;
+}
+
+interface DailyActivityPoint {
+  date: string;
+  label: string;
+  words: number;
+  actions: number;
+}
+
+interface AdminInsights {
+  totalArticles: number;
+  totalWords: number;
+  totalKeywords: number;
+  totalMarketing: number;
+  totalAudits: number;
+  totalBookmarks: number;
+  brandConfiguredUsers: number;
+  activeUsers7d: number;
+  dailyActivity: DailyActivityPoint[];
+  recentActivity: WorkspaceActivityEvent[];
 }
 
 interface SystemConfig {
@@ -62,6 +104,8 @@ export default function AdminDashboard() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [loading, setLoading]       = useState(true);
   const [users, setUsers]           = useState<AdminUser[]>([]);
+  const [insights, setInsights]     = useState<AdminInsights | null>(null);
+  const [inspectedUser, setInspectedUser] = useState<AdminUser | null>(null);
   const [isMock, setIsMock]         = useState(false);
   const [config, setConfig] = useState<SystemConfig>({
     trial_seo_word_limit: 5000,
@@ -90,7 +134,11 @@ export default function AdminDashboard() {
       const res = await fetch('/api/admin/users');
       if (res.status === 401) { router.replace('/gp-admin'); return; }
       const data = await res.json();
-      if (data.success) { setUsers(data.users); setIsMock(data.isMock); }
+      if (data.success) {
+        setUsers(data.users || []);
+        setInsights(data.insights || null);
+        setIsMock(Boolean(data.isMock));
+      }
     } catch { /* ignore */ }
   }, [router]);
 
@@ -494,10 +542,34 @@ export default function AdminDashboard() {
               {/* Stat cards */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
-                  { label: 'Total Users',      value: users.length,              sub: `${plusCount} Plus · ${trialCount} Trial`,                                      accent: 'from-orange-500/10 to-orange-500/0',  dot: 'bg-[#FF5533]' },
-                  { label: 'Words Generated',  value: totalWords.toLocaleString(), sub: `Avg ${Math.round(totalWords / Math.max(1, users.length)).toLocaleString()} / user`, accent: 'from-[#FF6A3D]/10 to-[#FF6A3D]/0', dot: 'bg-[#FF6A3D]' },
-                  { label: 'Keyword Reports',  value: totalKw,                   sub: `Across ${users.length} accounts`,                                              accent: 'from-emerald-500/10 to-emerald-500/0', dot: 'bg-emerald-400' },
-                  { label: 'Marketing Assets', value: totalMktg,                 sub: `Avg ${(totalMktg / Math.max(1, users.length)).toFixed(1)} / user`,             accent: 'from-amber-500/10 to-amber-500/0',   dot: 'bg-[#FF8A00]' },
+                  {
+                    label: 'Total Users',
+                    value: users.length,
+                    sub: `${plusCount} Plus · ${trialCount} Trial · ${insights?.activeUsers7d ?? 0} Active 7d`,
+                    accent: 'from-orange-500/10 to-orange-500/0',
+                    dot: 'bg-[#FF5533]',
+                  },
+                  {
+                    label: 'Articles & Words',
+                    value: (insights?.totalWords ?? totalWords).toLocaleString(),
+                    sub: `${insights?.totalArticles ?? 0} articles generated`,
+                    accent: 'from-[#FF6A3D]/10 to-[#FF6A3D]/0',
+                    dot: 'bg-[#FF6A3D]',
+                  },
+                  {
+                    label: 'Keywords & Audits',
+                    value: (insights?.totalKeywords ?? totalKw) + (insights?.totalAudits ?? 0),
+                    sub: `${insights?.totalKeywords ?? totalKw} KW · ${insights?.totalAudits ?? 0} audits · ${insights?.totalBookmarks ?? 0} saved`,
+                    accent: 'from-emerald-500/10 to-emerald-500/0',
+                    dot: 'bg-emerald-400',
+                  },
+                  {
+                    label: 'Marketing & Brands',
+                    value: insights?.totalMarketing ?? totalMktg,
+                    sub: `${insights?.brandConfiguredUsers ?? 0} / ${users.length} Brand Brains configured`,
+                    accent: 'from-amber-500/10 to-amber-500/0',
+                    dot: 'bg-[#FF8A00]',
+                  },
                 ].map(stat => (
                   <div key={stat.label} className={`bg-gradient-to-b ${stat.accent} border border-white/[0.06] rounded-2xl p-5 space-y-2 relative overflow-hidden`}>
                     <div className={`absolute top-3 right-3 w-2 h-2 rounded-full ${stat.dot}`} />
@@ -510,30 +582,60 @@ export default function AdminDashboard() {
 
               {/* Charts */}
               <div className="grid lg:grid-cols-3 gap-6">
-                {/* Trend chart */}
+                {/* Live 7-day trend chart */}
                 <div className="lg:col-span-2 bg-white/[0.02] border border-white/[0.06] rounded-2xl p-6 space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <TrendingUp size={14} className="text-[#FF5533]" />
-                      <span className="text-xs font-black text-white uppercase tracking-wider">Word Generation Trend</span>
+                      <span className="text-xs font-black text-white uppercase tracking-wider">Workspace Word & Action Trend</span>
                     </div>
-                    <span className="text-[9px] font-bold text-white/25 uppercase tracking-widest">Last 7 Days</span>
+                    <span className="text-[9px] font-bold text-white/25 uppercase tracking-widest">Last 7 Days (Live)</span>
                   </div>
-                  <svg viewBox="0 0 500 140" className="w-full">
-                    <defs>
-                      <linearGradient id="aGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#FF5533" stopOpacity="0.25" />
-                        <stop offset="100%" stopColor="#FF5533" stopOpacity="0" />
-                      </linearGradient>
-                    </defs>
-                    {[30, 75, 120].map(y => <line key={y} x1="0" y1={y} x2="500" y2={y} stroke="rgba(255,255,255,0.04)" strokeWidth="1" />)}
-                    <path d="M0,140 L0,110 Q60,95 80,90 T160,100 T240,55 T320,70 T400,40 T480,28 L500,28 L500,140 Z" fill="url(#aGrad)" />
-                    <path d="M0,110 Q60,95 80,90 T160,100 T240,55 T320,70 T400,40 T480,28 H500" fill="none" stroke="#FF5533" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                    {[[80,90],[240,55],[400,40],[480,28]].map(([cx,cy]) => <circle key={`${cx}${cy}`} cx={cx} cy={cy} r="3.5" fill="white" stroke="#FF5533" strokeWidth="2" />)}
-                    <text x="0"   y="135" fill="rgba(255,255,255,0.2)" fontSize="9" fontFamily="inherit">Mon</text>
-                    <text x="155" y="135" fill="rgba(255,255,255,0.2)" fontSize="9" fontFamily="inherit">Thu</text>
-                    <text x="460" y="135" fill="rgba(255,255,255,0.2)" fontSize="9" fontFamily="inherit">Today</text>
-                  </svg>
+                  {(() => {
+                    const pts = insights?.dailyActivity && insights.dailyActivity.length > 0
+                      ? insights.dailyActivity
+                      : [
+                          { date: '1', label: 'D-6', words: 0, actions: 0 },
+                          { date: '2', label: 'D-5', words: 0, actions: 0 },
+                          { date: '3', label: 'D-4', words: 0, actions: 0 },
+                          { date: '4', label: 'D-3', words: 0, actions: 0 },
+                          { date: '5', label: 'D-2', words: 0, actions: 0 },
+                          { date: '6', label: 'D-1', words: 0, actions: 0 },
+                          { date: '7', label: 'Today', words: 0, actions: 0 },
+                        ];
+                    const maxVal = Math.max(1, ...pts.map(p => p.words || p.actions * 250));
+                    const coords = pts.map((p, idx) => {
+                      const x = Math.round((idx / Math.max(1, pts.length - 1)) * 460) + 20;
+                      const score = p.words || p.actions * 250;
+                      const y = Math.round(115 - (score / maxVal) * 85);
+                      return { x, y, ...p };
+                    });
+                    const lineD = coords.map((c, idx) => `${idx === 0 ? 'M' : 'L'}${c.x},${c.y}`).join(' ');
+                    const areaD = `${lineD} L${coords[coords.length - 1].x},120 L${coords[0].x},120 Z`;
+                    return (
+                      <svg viewBox="0 0 500 140" className="w-full">
+                        <defs>
+                          <linearGradient id="aGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#FF5533" stopOpacity="0.25" />
+                            <stop offset="100%" stopColor="#FF5533" stopOpacity="0" />
+                          </linearGradient>
+                        </defs>
+                        {[30, 75, 120].map(y => (
+                          <line key={y} x1="0" y1={y} x2="500" y2={y} stroke="rgba(255,255,255,0.04)" strokeWidth="1" />
+                        ))}
+                        <path d={areaD} fill="url(#aGrad)" />
+                        <path d={lineD} fill="none" stroke="#FF5533" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                        {coords.map(c => (
+                          <g key={c.date}>
+                            <circle cx={c.x} cy={c.y} r="3.5" fill="white" stroke="#FF5533" strokeWidth="2" />
+                            <text x={c.x} y="135" textAnchor="middle" fill="rgba(255,255,255,0.3)" fontSize="9" fontFamily="inherit">
+                              {c.label}
+                            </text>
+                          </g>
+                        ))}
+                      </svg>
+                    );
+                  })()}
                 </div>
 
                 {/* Plan distribution */}
@@ -571,6 +673,46 @@ export default function AdminDashboard() {
                       </div>
                     ))}
                   </div>
+                </div>
+              </div>
+
+              {/* Recent Cross-Platform Workspace Insights */}
+              <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl overflow-hidden">
+                <div className="px-6 py-4 border-b border-white/[0.05] flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <BarChart3 size={14} className="text-[#FF5533]" />
+                    <span className="text-xs font-black text-white uppercase tracking-wider">Recent User Workspace Activity</span>
+                  </div>
+                  <button
+                    onClick={() => setActiveTab('activity')}
+                    className="text-[10px] font-bold text-[#FF5533] hover:underline cursor-pointer"
+                  >
+                    View Full Feed →
+                  </button>
+                </div>
+                <div className="divide-y divide-white/[0.04]">
+                  {(insights?.recentActivity || []).slice(0, 6).length === 0 ? (
+                    <div className="px-6 py-8 text-center text-xs text-white/30">No recorded workspace activity yet.</div>
+                  ) : (
+                    (insights?.recentActivity || []).slice(0, 6).map(evt => (
+                      <div key={evt.id} className="px-6 py-3.5 flex items-center justify-between gap-4 hover:bg-white/[0.015] transition-colors">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-[#FF5533]/15 text-[#FF7A45]">
+                              {evt.type}
+                            </span>
+                            <span className="text-xs font-bold text-white truncate">{evt.title}</span>
+                          </div>
+                          <p className="text-[10px] text-white/40 mt-0.5 truncate">
+                            {evt.userName} ({evt.userEmail || 'Account'}) · {evt.detail}
+                          </p>
+                        </div>
+                        <span className="text-[10px] font-mono text-white/30 shrink-0">
+                          {evt.timestamp ? new Date(evt.timestamp).toLocaleDateString() : ''}
+                        </span>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             </div>
@@ -639,8 +781,17 @@ export default function AdminDashboard() {
                             </td>
                             <td className="px-5 py-3.5 text-[10px] text-white/35 font-mono whitespace-nowrap">{joined}</td>
                             <td className="px-5 py-3.5 text-[10px] text-white/45 space-y-0.5">
-                              <div>SEO <span className="text-white font-bold">{(user.stats?.words||0).toLocaleString()}</span>w</div>
-                              <div>KW <span className="text-white font-bold">{user.stats?.keywords||0}</span> · Mktg <span className="text-white font-bold">{user.stats?.marketing||0}</span></div>
+                              <div>
+                                Articles <span className="text-white font-bold">{user.stats?.articles ?? 0}</span> · SEO <span className="text-white font-bold">{(user.stats?.words||0).toLocaleString()}</span>w
+                              </div>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span>KW <span className="text-white font-bold">{user.stats?.keywords||0}</span></span>
+                                <span>· Mktg <span className="text-white font-bold">{user.stats?.marketing||0}</span></span>
+                                <span>· Audits <span className="text-white font-bold">{user.stats?.audits||0}</span></span>
+                                {user.stats?.brandConfigured && (
+                                  <span className="px-1.5 py-0.2 bg-emerald-500/15 text-emerald-400 rounded text-[8px] font-black">Brand Set</span>
+                                )}
+                              </div>
                             </td>
                             <td className="px-5 py-3.5 text-center">
                               <button onClick={() => handleTogglePlan(user)} disabled={actionLoading === user.id+'_plan'} className={`px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider cursor-pointer transition-all border disabled:opacity-40 ${isPlus?'bg-emerald-500/10 border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20':user.plan==='Trial ended'?'bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20':'bg-orange-500/10 border-orange-500/20 text-[#FF5533] hover:bg-orange-500/20'}`}>
@@ -654,6 +805,7 @@ export default function AdminDashboard() {
                             </td>
                             <td className="px-5 py-3.5 text-right">
                               <div className="flex items-center justify-end gap-1.5">
+                                <button onClick={() => setInspectedUser(user)} className="p-1.5 rounded-lg border border-orange-500/20 text-[#FF7A45] hover:bg-orange-500/10 transition-all cursor-pointer" title="Inspect Workspace Insights"><Eye size={12} /></button>
                                 <button onClick={() => setEditingUser({...user})} className="p-1.5 rounded-lg border border-white/5 text-white/30 hover:text-white hover:bg-white/5 transition-all cursor-pointer" title="Edit"><Edit3 size={12} /></button>
                                 <button onClick={() => handleDeleteUser(user)} disabled={actionLoading===user.id+'_del'} className="p-1.5 rounded-lg border border-red-500/10 text-red-500/30 hover:text-red-400 hover:bg-red-500/10 transition-all cursor-pointer disabled:opacity-30" title="Delete">
                                   {actionLoading===user.id+'_del'?<Loader2 size={12} className="animate-spin"/>:<Trash2 size={12}/>}
@@ -744,34 +896,138 @@ export default function AdminDashboard() {
               TAB: ACTIVITY
           ══════════════════════════════════════════════════════════════════════ */}
           {activeTab === 'activity' && (
-            <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl overflow-hidden">
-              <div className="px-6 py-4 border-b border-white/[0.05] flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Activity size={14} className="text-[#FF5533]" />
-                  <span className="text-xs font-black text-white uppercase tracking-wider">Session Activity Log</span>
+            <div className="grid lg:grid-cols-2 gap-6">
+              <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl overflow-hidden">
+                <div className="px-6 py-4 border-b border-white/[0.05] flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <BarChart3 size={14} className="text-[#FF5533]" />
+                    <span className="text-xs font-black text-white uppercase tracking-wider">Live Workspace Activity</span>
+                  </div>
+                  <span className="text-[9px] font-bold text-white/25 uppercase tracking-widest">
+                    {(insights?.recentActivity || []).length} events
+                  </span>
                 </div>
-                <span className="text-[9px] font-bold text-white/20 uppercase tracking-widest">{activityLog.length} events</span>
+                <div className="divide-y divide-white/[0.04] max-h-[600px] overflow-y-auto">
+                  {(insights?.recentActivity || []).length === 0 ? (
+                    <div className="px-6 py-10 text-center text-xs text-white/30">No workspace events recorded yet.</div>
+                  ) : (
+                    (insights?.recentActivity || []).map(evt => (
+                      <div key={evt.id} className="px-6 py-3.5 flex items-center justify-between gap-4 hover:bg-white/[0.015] transition-colors">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-orange-500/15 text-[#FF7A45]">
+                              {evt.type}
+                            </span>
+                            <p className="text-xs font-semibold text-white/85 truncate">{evt.title}</p>
+                          </div>
+                          <p className="text-[10px] text-white/35 mt-0.5 truncate">
+                            {evt.userName} · {evt.detail}
+                          </p>
+                        </div>
+                        <span className="text-[10px] font-mono text-white/25 shrink-0">
+                          {evt.timestamp ? new Date(evt.timestamp).toLocaleDateString() : ''}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
               </div>
-              <div className="divide-y divide-white/[0.04] max-h-[600px] overflow-y-auto">
-                {activityLog.map(log => (
-                  <div key={log.id} className="px-6 py-4 flex items-center justify-between gap-4 hover:bg-white/[0.01] transition-colors">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className={`w-2 h-2 rounded-full shrink-0 ${log.type==='plan'?'bg-[#FF5533]':log.type==='role'?'bg-red-400':log.type==='limits'?'bg-emerald-400':log.type==='delete'?'bg-red-500':'bg-[#FF8A00]'}`} />
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-white/75 truncate">{log.action}</p>
-                        <p className="text-[10px] text-white/30 mt-0.5">{log.target}</p>
+
+              <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl overflow-hidden">
+                <div className="px-6 py-4 border-b border-white/[0.05] flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Activity size={14} className="text-emerald-400" />
+                    <span className="text-xs font-black text-white uppercase tracking-wider">Admin Audit Log</span>
+                  </div>
+                  <span className="text-[9px] font-bold text-white/20 uppercase tracking-widest">{activityLog.length} events</span>
+                </div>
+                <div className="divide-y divide-white/[0.04] max-h-[600px] overflow-y-auto">
+                  {activityLog.map(log => (
+                    <div key={log.id} className="px-6 py-4 flex items-center justify-between gap-4 hover:bg-white/[0.01] transition-colors">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={`w-2 h-2 rounded-full shrink-0 ${log.type==='plan'?'bg-[#FF5533]':log.type==='role'?'bg-red-400':log.type==='limits'?'bg-emerald-400':log.type==='delete'?'bg-red-500':'bg-[#FF8A00]'}`} />
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-white/75 truncate">{log.action}</p>
+                          <p className="text-[10px] text-white/30 mt-0.5">{log.target}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 text-[10px] font-mono text-white/20 shrink-0">
+                        <Clock size={10} /><span>{log.time}</span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1 text-[10px] font-mono text-white/20 shrink-0">
-                      <Clock size={10} /><span>{log.time}</span>
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             </div>
           )}
         </main>
       </div>
+
+      {/* ════════════════════════════════════════════════════════════════════════
+          INSPECT USER WORKSPACE MODAL
+      ════════════════════════════════════════════════════════════════════════ */}
+      {inspectedUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+          <div className="bg-[#0d111d] border border-white/10 rounded-3xl p-7 w-full max-w-lg shadow-2xl space-y-5 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-black text-white">{inspectedUser.full_name}</h3>
+                <p className="text-[11px] text-white/40">{inspectedUser.email} · {inspectedUser.plan}</p>
+              </div>
+              <button onClick={() => setInspectedUser(null)} className="text-white/40 hover:text-white cursor-pointer"><X size={16} /></button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { label: 'Articles', value: inspectedUser.stats?.articles ?? 0 },
+                { label: 'Total Words', value: (inspectedUser.stats?.words ?? 0).toLocaleString() },
+                { label: 'KW Reports', value: inspectedUser.stats?.keywords ?? 0 },
+                { label: 'Marketing', value: inspectedUser.stats?.marketing ?? 0 },
+                { label: 'SEO Audits', value: inspectedUser.stats?.audits ?? 0 },
+                { label: 'Bookmarks', value: inspectedUser.stats?.bookmarks ?? 0 },
+              ].map(metric => (
+                <div key={metric.label} className="bg-white/[0.03] border border-white/[0.06] rounded-xl p-3">
+                  <div className="text-[9px] font-bold text-white/35 uppercase tracking-wider">{metric.label}</div>
+                  <div className="text-lg font-black text-white mt-0.5">{metric.value}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-between text-[11px] bg-white/[0.02] border border-white/[0.05] rounded-xl px-4 py-2.5">
+              <span className="text-white/50">Brand Brain Configured</span>
+              <span className={`font-black ${inspectedUser.stats?.brandConfigured ? 'text-emerald-400' : 'text-white/30'}`}>
+                {inspectedUser.stats?.brandConfigured ? 'Configured' : 'Not set yet'}
+              </span>
+            </div>
+
+            <div>
+              <div className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2">Recent Workspace Activity</div>
+              <div className="space-y-2 max-h-56 overflow-y-auto">
+                {(insights?.recentActivity || []).filter(e => e.userId === inspectedUser.id).length === 0 ? (
+                  <p className="text-xs text-white/30 py-4 text-center">No recent activity recorded for this account.</p>
+                ) : (
+                  (insights?.recentActivity || [])
+                    .filter(e => e.userId === inspectedUser.id)
+                    .map(evt => (
+                      <div key={evt.id} className="bg-white/[0.02] border border-white/[0.05] rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded bg-orange-500/15 text-[#FF7A45]">{evt.type}</span>
+                            <span className="text-xs font-semibold text-white truncate">{evt.title}</span>
+                          </div>
+                          <p className="text-[10px] text-white/35 truncate mt-0.5">{evt.detail}</p>
+                        </div>
+                        <span className="text-[9px] font-mono text-white/25 shrink-0">
+                          {evt.timestamp ? new Date(evt.timestamp).toLocaleDateString() : ''}
+                        </span>
+                      </div>
+                    ))
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ════════════════════════════════════════════════════════════════════════
           EDIT USER MODAL

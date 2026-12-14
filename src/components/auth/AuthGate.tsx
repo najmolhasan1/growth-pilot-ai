@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Loader2, KeyRound, Sparkles, AlertTriangle, ArrowRight, ShieldCheck, CreditCard, Smartphone, Lock, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
+import { clearActiveUserMarker, clearLegacyUserData } from '@/lib/user-storage';
 
 export default function AuthGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -148,27 +149,34 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         supabase.auth.getSession().then(({ data: cached }) => {
           if (!mounted) return;
           if (!cached.session) {
+            clearActiveUserMarker();
+            clearLegacyUserData(null);
             router.replace(`/auth?next=${encodeURIComponent(pathname || '/dashboard')}`);
             return;
           }
+          clearLegacyUserData(cached.session.user.id);
           setSession(cached.session);
-          const expired = checkTrial(cached.session.user);
+          checkTrial(cached.session.user);
           setReady(true);
         });
         return;
       }
-      
+
+      clearLegacyUserData(session.user.id);
       setSession(session);
-      const expired = checkTrial(session.user);
+      checkTrial(session.user);
       setReady(true); // set ready to show content or blocker
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!mounted) return;
       if (!session) {
+        clearActiveUserMarker();
+        clearLegacyUserData(null);
         router.replace(`/auth?next=${encodeURIComponent(pathname || '/dashboard')}`);
         return;
       }
+      clearLegacyUserData(session.user.id);
       setSession(session);
       checkTrial(session.user);
     });

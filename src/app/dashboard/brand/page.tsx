@@ -28,6 +28,7 @@ import {
   Trash2
 } from 'lucide-react';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
+import { getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
 
 const STORAGE_KEY = 'marketing_brand_profile';
 
@@ -143,29 +144,28 @@ export default function BrandBrainPage() {
 
   useEffect(() => {
     let cancelled = false;
-    const savedProfile = localStorage.getItem(STORAGE_KEY);
-
-    try {
-      if (savedProfile) {
-        const parsed = JSON.parse(savedProfile) as Partial<BrandProfile>;
-        setProfile({ ...defaultProfile, ...parsed });
-        if (parsed.rawBusinessDescription) {
-          setRawInput(parsed.rawBusinessDescription);
-        }
-      }
-    } catch {
-      localStorage.removeItem(STORAGE_KEY);
-    }
 
     async function loadCloudProfile() {
-      if (!isSupabaseConfigured()) return;
-      try {
-        const { data } = await getSupabaseBrowserClient().auth.getSession();
-        const token = data.session?.access_token;
-        if (!token) return;
+      const auth = await getClientAuthContext();
+      const userStorageKey = getUserStorageKey(STORAGE_KEY, auth.userId);
+      const savedProfile = localStorage.getItem(userStorageKey);
 
+      try {
+        if (!cancelled && savedProfile) {
+          const parsed = JSON.parse(savedProfile) as Partial<BrandProfile>;
+          setProfile({ ...defaultProfile, ...parsed });
+          if (parsed.rawBusinessDescription) {
+            setRawInput(parsed.rawBusinessDescription);
+          }
+        }
+      } catch {
+        localStorage.removeItem(userStorageKey);
+      }
+
+      if (!isSupabaseConfigured() || !auth.accessToken) return;
+      try {
         const response = await fetch('/api/brand-profile', {
-          headers: { Authorization: `Bearer ${token}` },
+          headers: { Authorization: `Bearer ${auth.accessToken}` },
         });
         const payload = await response.json();
         if (cancelled || !response.ok || !payload.success || !payload.profile) return;
@@ -175,7 +175,7 @@ export default function BrandBrainPage() {
         if (cloudProfile.rawBusinessDescription) {
           setRawInput(cloudProfile.rawBusinessDescription);
         }
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudProfile));
+        localStorage.setItem(userStorageKey, JSON.stringify(cloudProfile));
         setSyncStatus('cloud');
       } catch {
         if (!cancelled) setSyncStatus('local');
@@ -275,8 +275,9 @@ export default function BrandBrainPage() {
       setProfile(mergedProfile);
       setAiSuccessMsg(true);
 
-      // Auto-save so user doesn't lose data
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(mergedProfile));
+      // Auto-save so user doesn't lose data (strictly scoped per user)
+      const auth = await getClientAuthContext();
+      localStorage.setItem(getUserStorageKey(STORAGE_KEY, auth.userId), JSON.stringify(mergedProfile));
       syncToCloud(mergedProfile);
 
       setTimeout(() => setAiSuccessMsg(false), 5000);
@@ -484,7 +485,8 @@ export default function BrandBrainPage() {
       ...profile,
       rawBusinessDescription: rawInput,
     };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(profileToSave));
+    const auth = await getClientAuthContext();
+    localStorage.setItem(getUserStorageKey(STORAGE_KEY, auth.userId), JSON.stringify(profileToSave));
     setSaved(true);
     setSyncStatus('local');
 

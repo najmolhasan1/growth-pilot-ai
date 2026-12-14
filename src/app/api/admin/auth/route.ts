@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { SignJWT, jwtVerify } from 'jose';
+import { getSupabaseServerClient } from '@/lib/supabase';
 
 const ADMIN_SECRET = process.env.ADMIN_SECRET_KEY || 'GrowthPilot@Admin2026#Secure';
 const JWT_SECRET = new TextEncoder().encode(
@@ -61,7 +62,7 @@ export async function DELETE() {
   return response;
 }
 
-// Helper to verify admin session (used by other admin API routes)
+// Helper to verify admin session (supports signed gp_admin cookie OR verified Supabase admin JWT)
 export async function verifyAdminSession(request: Request): Promise<boolean> {
   try {
     const cookieHeader = request.headers.get('cookie') || '';
@@ -71,11 +72,24 @@ export async function verifyAdminSession(request: Request): Promise<boolean> {
         return [key, val.join('=')];
       })
     );
-    const token = cookies[COOKIE_NAME];
-    if (!token) return false;
+    const cookieToken = cookies[COOKIE_NAME];
+    if (cookieToken) {
+      await jwtVerify(cookieToken, JWT_SECRET);
+      return true;
+    }
 
-    await jwtVerify(token, JWT_SECRET);
-    return true;
+    const authHeader = request.headers.get('authorization') || '';
+    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    if (bearer) {
+      const supabase = getSupabaseServerClient();
+      if (supabase) {
+        const { data, error } = await supabase.auth.getUser(bearer);
+        if (!error && data?.user?.user_metadata?.role === 'admin') {
+          return true;
+        }
+      }
+    }
+    return false;
   } catch {
     return false;
   }

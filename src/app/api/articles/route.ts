@@ -35,6 +35,8 @@ type ArticlePayload = {
   };
 };
 
+const FALLBACK_ARTICLE_TOOL = 'seo_article';
+
 function toArticleSummary(row: Record<string, unknown>) {
   return {
     id: String(row.id),
@@ -71,6 +73,58 @@ function toArticleSummary(row: Record<string, unknown>) {
   };
 }
 
+function assetRowToArticleSummary(row: Record<string, unknown>) {
+  const result = (row.result || {}) as Record<string, unknown>;
+  const fullData = (result.fullData || {}) as Record<string, unknown>;
+  const data = (fullData.data || {}) as Record<string, unknown>;
+  const inputs = (row.inputs || {}) as Record<string, unknown>;
+  return {
+    id: String(row.id),
+    title: String(data.seo_title || row.title || 'Untitled Article'),
+    keyword: String(inputs.keyword || fullData.keyword || ''),
+    date: row.created_at ? new Date(String(row.created_at)).toLocaleDateString() : '',
+    createdAt: String(row.created_at || ''),
+    wordCount: Number(data.word_count || inputs.wordCount || 0),
+    status: String(inputs.status || 'draft'),
+    slug: String(data.slug || inputs.slug || ''),
+    fullData: {
+      data: {
+        seo_title: data.seo_title,
+        meta_description: data.meta_description,
+        slug: data.slug,
+        article_html: data.article_html,
+        word_count: data.word_count,
+        keyword_density_percent: data.keyword_density_percent,
+        og_tags: data.og_tags,
+        schema: data.schema,
+        table_of_contents: data.table_of_contents,
+        lsi_keywords: data.lsi_keywords,
+        images: data.images,
+        internal_link_placeholders: data.internal_link_placeholders,
+        external_link_placeholders: data.external_link_placeholders,
+        seo_audit: data.seo_audit,
+        mode_audit: data.mode_audit,
+        generation_settings: data.generation_settings,
+      },
+      keyword: fullData.keyword,
+      mode: fullData.mode,
+      mode_name: fullData.mode_name,
+    },
+  };
+}
+
+function isMissingColumnError(error: { code?: string; message?: string } | null, column = 'user_id') {
+  if (!error) return false;
+  return error.code === '42703' || Boolean(error.message?.toLowerCase().includes(column));
+}
+
+function withOwnerSettings(settings: unknown, userId: string) {
+  if (settings && typeof settings === 'object' && !Array.isArray(settings)) {
+    return { ...(settings as Record<string, unknown>), owner_user_id: userId };
+  }
+  return { owner_user_id: userId };
+}
+
 export async function GET(request: Request) {
   const auth = await getRequestUserId(request);
   if (!auth.userId) {
@@ -83,33 +137,61 @@ export async function GET(request: Request) {
   }
 
   const isAdmin = auth.user?.user_metadata?.role === 'admin';
+  const collected: ReturnType<typeof toArticleSummary>[] = [];
 
-  let query = supabase
-    .from('articles')
-    .select('*')
-    .order('created_at', { ascending: false })
-    .limit(100);
-
-  // If user is admin, allow viewing their own or legacy unassigned articles.
-  // For new or regular users, strictly isolate to their own userId.
+  // 1. Primary `articles` table — strictly isolated by user_id
+  let query = supabase.from('articles').select('*');
   if (isAdmin) {
-    query = query.or(`user_id.eq.${auth.userId},user_id.is.null`);
+    query = query.or(
+      `user_id.eq.${auth.userId},and(user_id.is.null,generation_settings->>owner_user_id.is.null)`
+    );
   } else {
     query = query.eq('user_id', auth.userId);
   }
 
-  const { data, error } = await query;
+  const primaryRes = await query.order('created_at', { ascending: false }).limit(100);
 
-  if (error) {
-    // If the database table hasn't added user_id column yet, do not leak other users' articles to a new user
-    if (error.code === '42703' || error.message?.toLowerCase().includes('user_id')) {
-      console.warn('Articles table is missing user_id column; returning empty articles for user safety.');
-      return NextResponse.json({ success: true, articles: [] });
+  if (!primaryRes.error && primaryRes.data) {
+    collected.push(...primaryRes.data.map(toArticleSummary));
+  } else if (isMissingColumnError(primaryRes.error)) {
+    // Unmigrated articles table without user_id column — filter strictly via generation_settings.owner_user_id
+    const tagRes = await supabase
+      .from('articles')
+      .select('*')
+      .eq('generation_settings->>owner_user_id', auth.userId)
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    if (!tagRes.error && tagRes.data) {
+      collected.push(...tagRes.data.map(toArticleSummary));
     }
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 
-  return NextResponse.json({ success: true, articles: (data || []).map(toArticleSummary) });
+  // 2. Resilient fallback articles stored in marketing_assets (when articles table had schema errors)
+  const assetRes = await supabase
+    .from('marketing_assets')
+    .select('*')
+    .eq('user_id', auth.userId)
+    .eq('tool', FALLBACK_ARTICLE_TOOL)
+    .order('created_at', { ascending: false })
+    .limit(100);
+
+  if (!assetRes.error && assetRes.data) {
+    const existingIds = new Set(collected.map((a) => a.id));
+    for (const row of assetRes.data) {
+      const mapped = assetRowToArticleSummary(row as Record<string, unknown>);
+      if (!existingIds.has(mapped.id)) {
+        collected.push(mapped);
+      }
+    }
+  }
+
+  collected.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+
+  return NextResponse.json({
+    success: true,
+    articles: collected,
+  });
 }
 
 export async function POST(request: Request) {
@@ -131,14 +213,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: false, error: 'Article content is missing.' }, { status: 400 });
   }
 
+  const ownerSettings = withOwnerSettings(data.generation_settings, auth.userId);
+  const languageValue =
+    typeof data.generation_settings === 'object' &&
+    data.generation_settings &&
+    'language' in data.generation_settings
+      ? String((data.generation_settings as { language?: string }).language || 'English')
+      : 'English';
+
   const insertData: Record<string, unknown> = {
     user_id: auth.userId,
     keyword: payload.keyword || article?.keyword || '',
     mode: article?.mode || null,
     mode_name: article?.mode_name || null,
-    language: typeof data.generation_settings === 'object' && data.generation_settings && 'language' in data.generation_settings
-      ? String((data.generation_settings as { language?: string }).language || '')
-      : null,
+    language: languageValue,
     seo_title: data.seo_title || payload.title || 'Untitled Article',
     meta_description: data.meta_description || '',
     slug: data.slug || payload.slug || '',
@@ -154,7 +242,8 @@ export async function POST(request: Request) {
     external_link_placeholders: data.external_link_placeholders || [],
     seo_audit: data.seo_audit || {},
     mode_audit: data.mode_audit || null,
-    generation_settings: data.generation_settings || null,
+    generation_settings: ownerSettings,
+    status: payload.status || 'draft',
   };
 
   let { data: inserted, error } = await supabase
@@ -163,8 +252,9 @@ export async function POST(request: Request) {
     .select('*')
     .single();
 
-  // If column user_id doesn't exist yet on unmigrated Supabase instance, fall back to insert without user_id
-  if (error && (error.code === '42703' || error.message?.toLowerCase().includes('user_id'))) {
+  // If `user_id` column does not exist yet on unmigrated DB, retry WITHOUT `user_id`
+  // while keeping `generation_settings.owner_user_id` strictly set to auth.userId!
+  if (error && isMissingColumnError(error, 'user_id')) {
     delete insertData.user_id;
     const retry = await supabase
       .from('articles')
@@ -175,8 +265,46 @@ export async function POST(request: Request) {
     error = retry.error;
   }
 
+  // If `articles` table itself is missing or has another schema mismatch, persist safely per-user in `marketing_assets`
   if (error) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    const assetInsert = await supabase
+      .from('marketing_assets')
+      .insert({
+        user_id: auth.userId,
+        tool: FALLBACK_ARTICLE_TOOL,
+        title: String(data.seo_title || payload.title || 'Untitled Article'),
+        language: languageValue,
+        inputs: {
+          keyword: payload.keyword || article?.keyword || '',
+          slug: data.slug || payload.slug || '',
+          wordCount: data.word_count || payload.wordCount || 0,
+          status: payload.status || 'draft',
+        },
+        brand_snapshot: {},
+        result: {
+          fullData: {
+            ...article,
+            data: {
+              ...data,
+              generation_settings: ownerSettings,
+            },
+          },
+        },
+      })
+      .select('*')
+      .single();
+
+    if (assetInsert.error || !assetInsert.data) {
+      return NextResponse.json(
+        { success: false, error: assetInsert.error?.message || error.message },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      article: assetRowToArticleSummary(assetInsert.data as Record<string, unknown>),
+    });
   }
 
   return NextResponse.json({ success: true, article: toArticleSummary(inserted) });
@@ -204,8 +332,28 @@ export async function DELETE(request: Request) {
     query = query.eq('user_id', auth.userId);
   }
 
-  const { error } = await query;
-  if (error) {
+  let { error } = await query;
+  if (error && isMissingColumnError(error, 'user_id')) {
+    let tagDelete = supabase.from('articles').delete().eq('id', id);
+    if (!isAdmin) {
+      tagDelete = tagDelete.eq('generation_settings->>owner_user_id', auth.userId);
+    }
+    const retry = await tagDelete;
+    error = retry.error;
+  }
+
+  // Also clean up from fallback marketing_assets if stored there
+  let assetDelete = supabase
+    .from('marketing_assets')
+    .delete()
+    .eq('id', id)
+    .eq('tool', FALLBACK_ARTICLE_TOOL);
+  if (!isAdmin) {
+    assetDelete = assetDelete.eq('user_id', auth.userId);
+  }
+  await assetDelete;
+
+  if (error && error.code !== '42P01') {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 

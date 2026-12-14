@@ -18,7 +18,7 @@ import {
   buildWordHtmlDocument,
 } from '@/lib/article-export';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
-import { getUserStorageKey } from '@/lib/user-storage';
+import { fetchWorkspaceData, getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
 
 interface SeoAudit {
   title_has_keyword: boolean;
@@ -201,10 +201,26 @@ export default function ResultPage() {
 
   const handlePublish = async () => {
     if (!result) return;
-    
-    const wpUrl = sessionStorage.getItem('wp_url');
-    const wpUser = sessionStorage.getItem('wp_user');
-    const wpPass = sessionStorage.getItem('wp_pass');
+
+    const auth = await getClientAuthContext();
+    let wpUrl = sessionStorage.getItem(getUserStorageKey('wp_url', auth.userId)) || '';
+    let wpUser = sessionStorage.getItem(getUserStorageKey('wp_user', auth.userId)) || '';
+    let wpPass = sessionStorage.getItem(getUserStorageKey('wp_pass', auth.userId)) || '';
+
+    if (!wpUrl || !wpUser || !wpPass) {
+      const cloudWp = await fetchWorkspaceData<{ url?: string; username?: string; appPassword?: string }>(
+        'wordpress_config',
+        auth.accessToken
+      );
+      if (cloudWp?.url && cloudWp?.username && cloudWp?.appPassword) {
+        wpUrl = cloudWp.url;
+        wpUser = cloudWp.username;
+        wpPass = cloudWp.appPassword;
+        sessionStorage.setItem(getUserStorageKey('wp_url', auth.userId), wpUrl);
+        sessionStorage.setItem(getUserStorageKey('wp_user', auth.userId), wpUser);
+        sessionStorage.setItem(getUserStorageKey('wp_pass', auth.userId), wpPass);
+      }
+    }
 
     if (!wpUrl || !wpUser || !wpPass) {
       alert('Please configure your WordPress settings first!');

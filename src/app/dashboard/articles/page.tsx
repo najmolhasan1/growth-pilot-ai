@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
-import { getUserStorageKey, migrateLegacyArticlesIfAdmin } from '@/lib/user-storage';
+import { getClientAuthContext, getUserStorageKey, migrateLegacyArticlesIfAdmin } from '@/lib/user-storage';
 
 interface Article {
   id: string;
@@ -41,27 +41,41 @@ export default function MyArticles() {
 
   async function loadArticles() {
     try {
-      let token: string | undefined;
-      let userId: string | null = null;
-
-      if (isSupabaseConfigured()) {
-        try {
-          const { data } = await getSupabaseBrowserClient().auth.getSession();
-          const user = data.session?.user;
-          token = data.session?.access_token;
-          if (user) {
-            userId = user.id;
-            setActiveUserId(user.id);
-            const isAdmin = user.user_metadata?.role === 'admin';
-            migrateLegacyArticlesIfAdmin(user.id, isAdmin);
-          }
-        } catch {
-          // ignore session fetch error
-        }
+      const ctx = await getClientAuthContext();
+      const token = ctx.accessToken || undefined;
+      const userId = ctx.userId;
+      if (userId) {
+        setActiveUserId(userId);
+        migrateLegacyArticlesIfAdmin(userId, ctx.isAdmin);
       }
 
       const storageKey = getUserStorageKey('generated_articles', userId);
       const scheduleKey = getUserStorageKey('content_schedule', userId);
+
+      const generatedStore =
+        typeof window !== 'undefined'
+          ? (JSON.parse(localStorage.getItem(storageKey) || '[]') as Array<Article & { _localPending?: boolean }>)
+          : [];
+      const schedule =
+        typeof window !== 'undefined'
+          ? (JSON.parse(localStorage.getItem(scheduleKey) || '[]') as ScheduledArticle[])
+          : [];
+
+      const localCombined: Array<Article & { _localPending?: boolean }> = [...generatedStore];
+      schedule.forEach((p) => {
+        if ((p.status === 'generated' || p.status === 'published') && !localCombined.some((a) => a.title === p.title)) {
+          localCombined.push({
+            id: p.id,
+            title: p.title,
+            keyword: p.keyword || 'Auto-Pilot',
+            date: p.date,
+            wordCount: p.wordCount || 0,
+            status: p.status === 'published' ? 'published' : 'draft',
+            slug: p.slug || '#',
+            fullData: p.fullData || null,
+          });
+        }
+      });
 
       try {
         if (token) {
@@ -70,9 +84,45 @@ export default function MyArticles() {
           });
           const data = await response.json();
           if (response.ok && data.success && Array.isArray(data.articles)) {
-            setArticles(data.articles);
+            const cloudList = data.articles as Article[];
+            const cloudIds = new Set(cloudList.map((a) => a.id));
+            const cloudTitles = new Set(cloudList.map((a) => `${a.title}::${a.wordCount || 0}`));
+
+            const pendingLocal = localCombined.filter(
+              (localItem) =>
+                !cloudIds.has(localItem.id) &&
+                !cloudTitles.has(`${localItem.title}::${localItem.wordCount || 0}`) &&
+                (localItem._localPending || !/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(localItem.id))
+            );
+
+            const promoted: Article[] = [];
+            for (const draft of pendingLocal) {
+              if (draft.fullData) {
+                try {
+                  const syncRes = await fetch('/api/articles', {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      Authorization: `Bearer ${token}`,
+                    },
+                    body: JSON.stringify(draft),
+                  });
+                  const syncPayload = await syncRes.json();
+                  if (syncRes.ok && syncPayload.success && syncPayload.article) {
+                    promoted.push(syncPayload.article);
+                    continue;
+                  }
+                } catch {
+                  // Keep local pending draft
+                }
+              }
+              promoted.push(draft);
+            }
+
+            const merged = Array.from(new Map([...promoted, ...cloudList].map((a) => [a.id, a])).values());
+            setArticles(merged);
             if (typeof window !== 'undefined') {
-              localStorage.setItem(storageKey, JSON.stringify(data.articles));
+              localStorage.setItem(storageKey, JSON.stringify(merged));
             }
             return;
           }
@@ -81,24 +131,7 @@ export default function MyArticles() {
         console.warn('Supabase article library unavailable; using browser-local library.');
       }
 
-      if (typeof window !== 'undefined') {
-        const generatedStore = JSON.parse(localStorage.getItem(storageKey) || '[]') as Article[];
-        const schedule = JSON.parse(localStorage.getItem(scheduleKey) || '[]') as ScheduledArticle[];
-        
-        const combined: Article[] = [...generatedStore];
-        schedule.forEach(p => {
-          if ((p.status === 'generated' || p.status === 'published') && !combined.some(a => a.title === p.title)) {
-            combined.push({
-              id: p.id, title: p.title, keyword: p.keyword || 'Auto-Pilot', date: p.date, wordCount: p.wordCount || 0,
-              status: p.status === 'published' ? 'published' : 'draft', slug: p.slug || '#', fullData: p.fullData || null
-            });
-          }
-        });
-
-        setArticles(combined);
-      } else {
-        setArticles([]);
-      }
+      setArticles(localCombined);
     } catch (err) {
       console.error('Error loading articles:', err);
     } finally {

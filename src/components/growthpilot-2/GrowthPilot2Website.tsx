@@ -61,6 +61,7 @@ import {
 } from '@/lib/gp2-storage';
 import AdBannerStudio from '@/components/growthpilot-2/AdBannerStudio';
 import RecoveryWorkflowBuilder from '@/components/growthpilot-2/RecoveryWorkflowBuilder';
+import { getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
 
 const BRAND_BRAIN_KEY = 'marketing_brand_profile';
 
@@ -227,29 +228,50 @@ export default function GrowthPilot2Website() {
   const [newSkuStock, setNewSkuStock] = useState(50);
   const [newSkuCategory, setNewSkuCategory] = useState('General');
 
-  // Load Initial Data on Mount
+  // Load Initial Data on Mount strictly scoped per authenticated user
   useEffect(() => {
-    setLeads(GP2Storage.getLeads());
-    setCatalog(GP2Storage.getCatalog());
-    setSavedCampaigns(GP2Storage.getCampaigns());
-    setEvents(GP2Storage.getEvents());
-    const storedConfig = GP2Storage.getConfig();
-    setConfig(storedConfig);
-    if (storedConfig.metaPixelId) setPixelId(storedConfig.metaPixelId);
-    if (storedConfig.metaAccessToken) setAccessToken(storedConfig.metaAccessToken);
-    if (storedConfig.metaTestEventCode) setTestEventCode(storedConfig.metaTestEventCode);
+    let cancelled = false;
 
-    try {
-      const storedBrain = localStorage.getItem(BRAND_BRAIN_KEY);
-      if (storedBrain) {
-        const parsed = JSON.parse(storedBrain);
-        if (parsed.businessName) setBrandName(parsed.businessName);
-        if (parsed.productService) setProductService(parsed.productService);
-        if (parsed.audience) setTargetAudience(parsed.audience);
-        if (parsed.offer) setOffer(parsed.offer);
-        setHasBrandBrain(true);
+    async function hydrateUserGp2() {
+      const auth = await getClientAuthContext();
+      const applyLocal = () => {
+        setLeads(GP2Storage.getLeads());
+        setCatalog(GP2Storage.getCatalog());
+        setSavedCampaigns(GP2Storage.getCampaigns());
+        setEvents(GP2Storage.getEvents());
+        const storedConfig = GP2Storage.getConfig();
+        setConfig(storedConfig);
+        if (storedConfig.metaPixelId) setPixelId(storedConfig.metaPixelId);
+        if (storedConfig.metaAccessToken) setAccessToken(storedConfig.metaAccessToken);
+        if (storedConfig.metaTestEventCode) setTestEventCode(storedConfig.metaTestEventCode);
+      };
+
+      applyLocal();
+
+      try {
+        const storedBrain = localStorage.getItem(getUserStorageKey(BRAND_BRAIN_KEY, auth.userId));
+        if (!cancelled && storedBrain) {
+          const parsed = JSON.parse(storedBrain);
+          if (parsed.businessName) setBrandName(parsed.businessName);
+          if (parsed.productService) setProductService(parsed.productService);
+          if (parsed.audience) setTargetAudience(parsed.audience);
+          if (parsed.offer) setOffer(parsed.offer);
+          setHasBrandBrain(true);
+        }
+      } catch {}
+
+      if (auth.accessToken) {
+        const hydrated = await GP2Storage.hydrateFromCloud();
+        if (!cancelled && hydrated) {
+          applyLocal();
+        }
       }
-    } catch {}
+    }
+
+    hydrateUserGp2();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Real Analytics Calculated Dynamically

@@ -47,6 +47,7 @@ import { copyTextSafely } from '@/lib/clipboard';
 import { WorkspaceHeader, ToolSwitcher, ui } from '@/components/workspace/ui';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
 import { fetchSystemConfig } from '@/lib/admin-config';
+import { getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
 import {
   tools,
   defaultResult,
@@ -157,35 +158,35 @@ function ToolWorkspaceContent() {
 
   useEffect(() => {
     let cancelled = false;
-    const savedProfile = localStorage.getItem(STORAGE_KEY);
-
-    try {
-      if (savedProfile) {
-        const parsed = JSON.parse(savedProfile) as BrandProfile;
-        setBrandProfile(parsed);
-        setLanguage(parsed.language || 'Bengali');
-      }
-    } catch {
-      localStorage.removeItem(STORAGE_KEY);
-    }
-
-    try {
-      const localAssets = JSON.parse(localStorage.getItem(ASSET_STORAGE_KEY) || '[]') as SavedAsset[];
-      setSavedAssets(localAssets);
-    } catch {
-      localStorage.removeItem(ASSET_STORAGE_KEY);
-    }
 
     async function loadCloudData() {
-      if (!isSupabaseConfigured()) return;
-      try {
-        const { data } = await getSupabaseBrowserClient().auth.getSession();
-        const token = data.session?.access_token;
-        if (!token) return;
+      const auth = await getClientAuthContext();
+      const profileKey = getUserStorageKey(STORAGE_KEY, auth.userId);
+      const assetKey = getUserStorageKey(ASSET_STORAGE_KEY, auth.userId);
 
+      const savedProfile = localStorage.getItem(profileKey);
+      try {
+        if (!cancelled && savedProfile) {
+          const parsed = JSON.parse(savedProfile) as BrandProfile;
+          setBrandProfile(parsed);
+          setLanguage(parsed.language || 'Bengali');
+        }
+      } catch {
+        localStorage.removeItem(profileKey);
+      }
+
+      try {
+        const localAssets = JSON.parse(localStorage.getItem(assetKey) || '[]') as SavedAsset[];
+        if (!cancelled) setSavedAssets(localAssets);
+      } catch {
+        localStorage.removeItem(assetKey);
+      }
+
+      if (!isSupabaseConfigured() || !auth.accessToken) return;
+      try {
         const [profileResponse, assetsResponse] = await Promise.all([
-          fetch('/api/brand-profile', { headers: { Authorization: `Bearer ${token}` } }),
-          fetch('/api/marketing-assets', { headers: { Authorization: `Bearer ${token}` } }),
+          fetch('/api/brand-profile', { headers: { Authorization: `Bearer ${auth.accessToken}` } }),
+          fetch('/api/marketing-assets', { headers: { Authorization: `Bearer ${auth.accessToken}` } }),
         ]);
 
         if (cancelled) return;
@@ -196,7 +197,7 @@ function ToolWorkspaceContent() {
             const profile = profilePayload.profile as BrandProfile;
             setBrandProfile(profile);
             setLanguage(profile.language || 'Bengali');
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+            localStorage.setItem(profileKey, JSON.stringify(profile));
           }
         }
 
@@ -205,7 +206,7 @@ function ToolWorkspaceContent() {
           if (assetsPayload.success && Array.isArray(assetsPayload.assets)) {
             const assets = assetsPayload.assets as SavedAsset[];
             setSavedAssets(assets);
-            localStorage.setItem(ASSET_STORAGE_KEY, JSON.stringify(assets));
+            localStorage.setItem(assetKey, JSON.stringify(assets));
           }
         }
       } catch {
@@ -426,20 +427,21 @@ function ToolWorkspaceContent() {
   };
 
   const persistAsset = async (asset: SavedAsset) => {
+    const auth = await getClientAuthContext();
+    const assetKey = getUserStorageKey(ASSET_STORAGE_KEY, auth.userId);
     const localAssets = [asset, ...savedAssets.filter(item => item.id !== asset.id)].slice(0, 100);
     setSavedAssets(localAssets);
-    localStorage.setItem(ASSET_STORAGE_KEY, JSON.stringify(localAssets));
+    localStorage.setItem(assetKey, JSON.stringify(localAssets));
     setSaveStatus('local');
 
     try {
-      const token = await getAccessToken();
-      if (!token) return;
+      if (!auth.accessToken) return;
 
       const response = await fetch('/api/marketing-assets', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${auth.accessToken}`,
         },
         body: JSON.stringify(asset),
       });
@@ -449,7 +451,7 @@ function ToolWorkspaceContent() {
       const cloudAsset = payload.asset as SavedAsset;
       const syncedAssets = [cloudAsset, ...localAssets.filter(item => item.id !== asset.id)].slice(0, 100);
       setSavedAssets(syncedAssets);
-      localStorage.setItem(ASSET_STORAGE_KEY, JSON.stringify(syncedAssets));
+      localStorage.setItem(assetKey, JSON.stringify(syncedAssets));
       setSaveStatus('saved');
     } catch {
       setSaveStatus('error');
@@ -644,12 +646,14 @@ function ToolWorkspaceContent() {
   };
 
   const deleteAsset = async (id: string) => {
+    const auth = await getClientAuthContext();
+    const assetKey = getUserStorageKey(ASSET_STORAGE_KEY, auth.userId);
     const updated = savedAssets.filter(asset => asset.id !== id);
     setSavedAssets(updated);
-    localStorage.setItem(ASSET_STORAGE_KEY, JSON.stringify(updated));
+    localStorage.setItem(assetKey, JSON.stringify(updated));
 
     try {
-      const token = await getAccessToken();
+      const token = auth.accessToken || await getAccessToken();
       if (!token || id.startsWith('local-')) return;
       await fetch('/api/marketing-assets', {
         method: 'DELETE',

@@ -13,6 +13,7 @@ import UploadZone from './components/UploadZone';
 import FileList from './components/FileList';
 import Workspace from './components/Workspace';
 import { mediaDB } from './db';
+import { getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
 
 const DEMO_UPLOAD: MediaUpload = {
   id: "demo_gemini_multimodal",
@@ -123,41 +124,57 @@ export default function App() {
   const [uploads, setUploads] = useState<MediaUpload[]>([]);
   const [selectedUploadId, setSelectedUploadId] = useState<string | null>(null);
 
-  // 1. Initial hydration from client storage
+  // 1. Initial hydration from user-scoped client storage
   useEffect(() => {
-    const raw = localStorage.getItem("transcribe_uploads");
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setUploads(parsed);
-          setSelectedUploadId(parsed[0].id);
-        } else {
-          setUploads([DEMO_UPLOAD]);
-          setSelectedUploadId(DEMO_UPLOAD.id);
+    let cancelled = false;
+    async function hydrateUploads() {
+      const auth = await getClientAuthContext();
+      const storageKey = getUserStorageKey('transcribe_uploads', auth.userId);
+      const raw = localStorage.getItem(storageKey);
+      if (cancelled) return;
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setUploads(parsed);
+            setSelectedUploadId(parsed[0].id);
+            return;
+          }
+        } catch {
+          // fallback below
         }
-      } catch {
-        setUploads([DEMO_UPLOAD]);
-        setSelectedUploadId(DEMO_UPLOAD.id);
       }
-    } else {
       setUploads([DEMO_UPLOAD]);
       setSelectedUploadId(DEMO_UPLOAD.id);
     }
+
+    hydrateUploads();
 
     // Spin IndexedDB open
     mediaDB.init().catch(err => {
       console.warn("IndexedDB system storage initialization problem:", err);
     });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // 2. Continuous syncing back on records modify
   useEffect(() => {
-    if (uploads.length > 0) {
-      localStorage.setItem("transcribe_uploads", JSON.stringify(uploads));
-    } else {
-      localStorage.removeItem("transcribe_uploads");
-    }
+    let cancelled = false;
+    getClientAuthContext().then((auth) => {
+      if (cancelled) return;
+      const storageKey = getUserStorageKey('transcribe_uploads', auth.userId);
+      if (uploads.length > 0) {
+        localStorage.setItem(storageKey, JSON.stringify(uploads));
+      } else {
+        localStorage.removeItem(storageKey);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [uploads]);
 
   const handleUploadSuccess = (newUpload: MediaUpload) => {

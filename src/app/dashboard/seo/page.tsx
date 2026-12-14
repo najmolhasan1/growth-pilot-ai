@@ -19,7 +19,12 @@ import {
   Zap,
 } from 'lucide-react';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
-import { getUserStorageKey, migrateLegacyArticlesIfAdmin } from '@/lib/user-storage';
+import {
+  clearLegacyUserData,
+  getClientAuthContext,
+  getUserStorageKey,
+  migrateLegacyArticlesIfAdmin,
+} from '@/lib/user-storage';
 
 interface TrendSummary {
   title: string;
@@ -78,13 +83,17 @@ export default function DashboardPage() {
       let token: string | undefined = undefined;
 
       if (isSupabaseConfigured()) {
+        const ctx = await getClientAuthContext();
+        currentUserId = ctx.userId;
+        token = ctx.accessToken || undefined;
+
         try {
-          const { data } = await getSupabaseBrowserClient().auth.refreshSession();
-          const user = data.session?.user;
-          token = data.session?.access_token;
+          const { data } = await getSupabaseBrowserClient().auth.getUser();
+          const user = data.user;
           if (!cancelled && user) {
             currentUserId = user.id;
             setActiveUserId(user.id);
+            clearLegacyUserData(user.id);
             const metaName = user.user_metadata?.name || user.user_metadata?.full_name;
             const emailName = user.email?.split('@')[0];
             setUserName(String(metaName || emailName || 'User'));
@@ -92,24 +101,17 @@ export default function DashboardPage() {
 
             const isAdmin = user.user_metadata?.role === 'admin';
             migrateLegacyArticlesIfAdmin(user.id, isAdmin);
+          } else if (!cancelled && ctx.userId) {
+            setActiveUserId(ctx.userId);
+            clearLegacyUserData(ctx.userId);
+            setUserName(ctx.email?.split('@')[0] || 'User');
           }
         } catch {
-          try {
-            const { data } = await getSupabaseBrowserClient().auth.getUser();
-            const user = data.user;
-            if (!cancelled && user) {
-              currentUserId = user.id;
-              setActiveUserId(user.id);
-              const metaName = user.user_metadata?.name || user.user_metadata?.full_name;
-              const emailName = user.email?.split('@')[0];
-              setUserName(String(metaName || emailName || 'User'));
-              setIsPlus(user.user_metadata?.plan === 'Plus');
-
-              const isAdmin = user.user_metadata?.role === 'admin';
-              migrateLegacyArticlesIfAdmin(user.id, isAdmin);
-            }
-          } catch {
-            if (!cancelled) setUserName('User');
+          if (!cancelled && ctx.userId) {
+            setActiveUserId(ctx.userId);
+            setUserName(ctx.email?.split('@')[0] || 'User');
+          } else if (!cancelled) {
+            setUserName('User');
           }
         }
       } else {
@@ -117,8 +119,18 @@ export default function DashboardPage() {
       }
 
       const userStorageKey = getUserStorageKey('generated_articles', currentUserId);
+      const localSaved =
+        typeof window !== 'undefined'
+          ? (JSON.parse(localStorage.getItem(userStorageKey) || '[]') as Array<
+              StoredArticleSummary & { _localPending?: boolean; fullData?: unknown }
+            >)
+          : [];
 
-      // Load user-scoped articles
+      if (!cancelled && localSaved.length > 0) {
+        setArticles(localSaved);
+      }
+
+      // Load user-scoped articles from server and safely preserve/re-sync unsaved local drafts
       setLoadingArticles(true);
       try {
         if (token) {
@@ -127,9 +139,51 @@ export default function DashboardPage() {
           });
           const data = await response.json();
           if (!cancelled && response.ok && data.success && Array.isArray(data.articles)) {
-            setArticles(data.articles as StoredArticleSummary[]);
-            if (typeof window !== 'undefined') {
-              localStorage.setItem(userStorageKey, JSON.stringify(data.articles));
+            const cloudList = data.articles as Array<
+              StoredArticleSummary & { _localPending?: boolean; fullData?: unknown }
+            >;
+            const cloudIds = new Set(cloudList.map((a) => a.id));
+            const cloudTitles = new Set(cloudList.map((a) => `${a.title}::${a.wordCount || 0}`));
+
+            // Sync any unsynced local articles up to the database automatically
+            const pendingLocal = localSaved.filter(
+              (localItem) =>
+                !cloudIds.has(localItem.id) &&
+                !cloudTitles.has(`${localItem.title}::${localItem.wordCount || 0}`) &&
+                (localItem._localPending || !/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(localItem.id))
+            );
+
+            const promoted: typeof cloudList = [];
+            for (const draft of pendingLocal) {
+              if (draft.fullData) {
+                try {
+                  const syncRes = await fetch('/api/articles', {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      Authorization: `Bearer ${token}`,
+                    },
+                    body: JSON.stringify(draft),
+                  });
+                  const syncPayload = await syncRes.json();
+                  if (syncRes.ok && syncPayload.success && syncPayload.article) {
+                    promoted.push(syncPayload.article);
+                    continue;
+                  }
+                } catch {
+                  // Keep local pending draft if upload still fails
+                }
+              }
+              promoted.push(draft);
+            }
+
+            const merged = [...promoted, ...cloudList];
+            const deduped = Array.from(new Map(merged.map((item) => [item.id, item])).values());
+            if (!cancelled) {
+              setArticles(deduped);
+              if (typeof window !== 'undefined') {
+                localStorage.setItem(userStorageKey, JSON.stringify(deduped));
+              }
             }
             return;
           }
@@ -141,16 +195,15 @@ export default function DashboardPage() {
       }
 
       if (!cancelled) {
-        if (typeof window !== 'undefined') {
-          const saved = JSON.parse(localStorage.getItem(userStorageKey) || '[]') as StoredArticleSummary[];
-          setArticles(saved);
-        } else {
-          setArticles([]);
-        }
+        setArticles(localSaved);
       }
     }
 
     async function loadTrends() {
+      const ctx = await getClientAuthContext();
+      const trendsKey = getUserStorageKey('hero_trends', ctx.userId);
+      const recsKey = getUserStorageKey('hero_recommendations', ctx.userId);
+
       setLoadingTrends(true);
       try {
         const response = await fetch('/api/trends');
@@ -167,8 +220,8 @@ export default function DashboardPage() {
       }
 
       if (!cancelled) {
-        setTrends(JSON.parse(localStorage.getItem('hero_trends') || '[]') as TrendSummary[]);
-        setRecommendations(JSON.parse(localStorage.getItem('hero_recommendations') || '[]') as TrendSummary[]);
+        setTrends(JSON.parse(localStorage.getItem(trendsKey) || '[]') as TrendSummary[]);
+        setRecommendations(JSON.parse(localStorage.getItem(recsKey) || '[]') as TrendSummary[]);
       }
     }
 

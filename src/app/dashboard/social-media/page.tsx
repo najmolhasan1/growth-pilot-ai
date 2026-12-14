@@ -31,6 +31,7 @@ import {
   PenTool
 } from 'lucide-react';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
+import { getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
 import { WorkspacePage, WorkspaceHeader, WorkspaceBody, ToolSwitcher, Panel, Field, Segmented, EmptyState, Notice, ui, cx } from '@/components/workspace/ui';
 
 type ToolId = 
@@ -319,16 +320,39 @@ export default function SocialMediaWorkspacePage() {
     recorder.stop();
   };
 
-  // Load brand profile
+  // Load brand profile strictly scoped per user
   useEffect(() => {
-    const local = localStorage.getItem('marketing_brand_profile');
-    if (local) {
-      try {
-        setBrandProfile(JSON.parse(local));
-      } catch (e) {
-        console.error(e);
+    let cancelled = false;
+    async function loadUserBrand() {
+      const auth = await getClientAuthContext();
+      const profileKey = getUserStorageKey('marketing_brand_profile', auth.userId);
+      const local = localStorage.getItem(profileKey);
+      if (!cancelled && local) {
+        try {
+          setBrandProfile(JSON.parse(local));
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      if (isSupabaseConfigured() && auth.accessToken) {
+        try {
+          const res = await fetch('/api/brand-profile', {
+            headers: { Authorization: `Bearer ${auth.accessToken}` },
+          });
+          const data = await res.json();
+          if (!cancelled && res.ok && data.success && data.profile) {
+            setBrandProfile(data.profile);
+            localStorage.setItem(profileKey, JSON.stringify(data.profile));
+          }
+        } catch {
+          // ignore
+        }
       }
     }
+    loadUserBrand();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleAutofillBrand = () => {

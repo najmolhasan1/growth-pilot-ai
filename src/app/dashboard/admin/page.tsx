@@ -90,6 +90,7 @@ export default function AdminDashboard() {
   const [isSandboxBypassed, setIsSandboxBypassed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState<any[]>([]);
+  const [recentPlatformActivity, setRecentPlatformActivity] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [planFilter, setPlanFilter] = useState('all');
   const [roleFilter, setRoleFilter] = useState('all');
@@ -165,10 +166,20 @@ export default function AdminDashboard() {
   // Fetch actual or mock user profiles from API
   const refreshUsersList = async () => {
     try {
-      const res = await fetch('/api/admin/users');
+      let token: string | undefined;
+      if (isSupabaseConfigured()) {
+        const { data: sessionData } = await getSupabaseBrowserClient().auth.getSession();
+        token = sessionData?.session?.access_token;
+      }
+      const res = await fetch('/api/admin/users', {
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
       const data = await res.json();
       if (res.ok && data.success) {
         setIsMockMode(data.isMock);
+        if (data.insights?.recentActivity) {
+          setRecentPlatformActivity(data.insights.recentActivity);
+        }
         if (data.isMock) {
           // Sync from local storage
           const stored = localStorage.getItem('mock_users_db');
@@ -628,26 +639,23 @@ export default function AdminDashboard() {
 
             {/* Recent activities stack */}
             <div className="bg-[#0d0d0f]/60 border border-white/5 rounded-3xl p-6 lg:p-8 space-y-4">
-              <span className="text-xs font-bold text-white uppercase tracking-wider block">Recent Administrative Audits</span>
+              <span className="text-xs font-bold text-white uppercase tracking-wider block">Recent Workspace & Admin Activity</span>
               <div className="divide-y divide-white/5">
-                <div className="py-3 flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-3">
-                    <span className="text-white/60 font-semibold">User @najmolhasan updated trial configuration word limit</span>
-                  </div>
-                  <span className="text-[10px] font-mono text-white/35">2 mins ago</span>
-                </div>
-                <div className="py-3 flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-3">
-                    <span className="text-white/60 font-semibold">System cached mock user values from local store</span>
-                  </div>
-                  <span className="text-[10px] font-mono text-white/35">10 mins ago</span>
-                </div>
-                <div className="py-3 flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-3">
-                    <span className="text-white/60 font-semibold">User @sarah_designer plan status changed to Trial</span>
-                  </div>
-                  <span className="text-[10px] font-mono text-white/35">1 hour ago</span>
-                </div>
+                {recentPlatformActivity.length === 0 ? (
+                  <div className="py-4 text-xs text-white/40">No live activity recorded yet.</div>
+                ) : (
+                  recentPlatformActivity.slice(0, 8).map((evt: any) => (
+                    <div key={evt.id} className="py-3 flex items-center justify-between text-xs gap-4">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-orange-500/15 text-[#FF7A45] shrink-0">{evt.type}</span>
+                        <span className="text-white/75 font-semibold truncate">{evt.userName}: {evt.title}</span>
+                      </div>
+                      <span className="text-[10px] font-mono text-white/35 shrink-0">
+                        {evt.timestamp ? new Date(evt.timestamp).toLocaleDateString() : ''}
+                      </span>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           </div>

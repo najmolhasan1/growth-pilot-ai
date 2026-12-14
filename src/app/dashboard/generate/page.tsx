@@ -11,7 +11,7 @@ import { getWritingMode, OptimizationIntensity, WRITING_MODES, WritingModeId, YO
 import { fetchSystemConfig } from '@/lib/admin-config';
 
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
-import { getUserStorageKey } from '@/lib/user-storage';
+import { getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
 
 const modeVisuals: Record<WritingModeId, { icon: typeof Target; color: string; border: string }> = {
   'fully-optimized': { icon: Target, color: 'from-blue-500 to-cyan-500', border: 'border-blue-500/40' },
@@ -210,29 +210,23 @@ function GenerateContent() {
 
       let articleId = Math.random().toString(36).slice(2, 11);
 
-      let saveToken: string | undefined;
-      let saveUserId: string | null = null;
-      if (isSupabaseConfigured()) {
-        try {
-          const { data } = await getSupabaseBrowserClient().auth.getSession();
-          saveToken = data.session?.access_token;
-          saveUserId = data.session?.user?.id || null;
-        } catch {
-          // ignore session fetch error
-        }
-      }
+      const authCtx = await getClientAuthContext();
+      const saveToken = authCtx.accessToken || undefined;
+      const saveUserId = authCtx.userId;
       const saveStorageKey = getUserStorageKey('generated_articles', saveUserId);
 
       const savedArticles = JSON.parse(localStorage.getItem(saveStorageKey) || '[]');
-      const newArticle = {
+      const newArticle: Record<string, any> = {
         id: articleId,
         title: json.data.seo_title,
         keyword,
         date: new Date().toLocaleDateString(),
+        createdAt: new Date().toISOString(),
         wordCount: json.data.word_count,
         status: 'draft',
         slug: json.data.slug,
         fullData: json,
+        _localPending: true,
       };
 
       try {
@@ -248,6 +242,7 @@ function GenerateContent() {
         if (saveResponse.ok && saved.success && saved.article?.id) {
           articleId = saved.article.id;
           newArticle.id = articleId;
+          delete newArticle._localPending;
         }
       } catch {
         console.warn('Supabase article save failed; keeping user-scoped local copy.');

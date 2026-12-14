@@ -7,7 +7,7 @@ import {
   List, CalendarDays, Brain
 } from 'lucide-react';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
-import { getUserStorageKey } from '@/lib/user-storage';
+import { fetchWorkspaceData, getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
 
 interface ScheduledPost {
   id: string;
@@ -23,23 +23,31 @@ export default function ContentCalendar() {
   const [view, setView] = useState<'grid' | 'list'>('grid');
 
   useEffect(() => {
+    let cancelled = false;
     async function loadSchedule() {
-      let userId: string | null = null;
-      if (isSupabaseConfigured()) {
+      const auth = await getClientAuthContext();
+      const scheduleKey = getUserStorageKey('content_schedule', auth.userId);
+      const saved = localStorage.getItem(scheduleKey);
+      if (!cancelled && saved) {
         try {
-          const { data } = await getSupabaseBrowserClient().auth.getSession();
-          userId = data.session?.user?.id || null;
+          setScheduledPosts(JSON.parse(saved));
         } catch {
-          // ignore
+          // ignore parse errors
         }
       }
-      const scheduleKey = getUserStorageKey('content_schedule', userId);
-      const saved = localStorage.getItem(scheduleKey);
-      if (saved) {
-        setScheduledPosts(JSON.parse(saved));
+
+      if (auth.accessToken) {
+        const cloud = await fetchWorkspaceData<ScheduledPost[]>('content_schedule', auth.accessToken);
+        if (!cancelled && Array.isArray(cloud)) {
+          setScheduledPosts(cloud);
+          localStorage.setItem(scheduleKey, JSON.stringify(cloud));
+        }
       }
     }
     loadSchedule();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const daysInMonth = (year: number, month: number) => new Date(year, month + 1, 0).getDate();

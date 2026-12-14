@@ -43,7 +43,13 @@ export async function GET(request: Request) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 
-  return NextResponse.json({ success: true, assets: (data || []).map(mapAsset) });
+  const INTERNAL_TOOLS = new Set(['seo_article', 'keyword_report', 'trend_bookmark']);
+  const visibleAssets = (data || []).filter((row) => {
+    const toolName = String(row.tool || '');
+    return !INTERNAL_TOOLS.has(toolName) && !toolName.startsWith('workspace:');
+  });
+
+  return NextResponse.json({ success: true, assets: visibleAssets.map(mapAsset) });
 }
 
 export async function POST(request: Request) {

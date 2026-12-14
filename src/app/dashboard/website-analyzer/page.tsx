@@ -51,6 +51,7 @@ import {
   CheckSquare
 } from 'lucide-react';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
+import { getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
 import Link from 'next/link';
 import { WorkspaceHeader, ToolSwitcher, ui } from '@/components/workspace/ui';
 
@@ -897,23 +898,21 @@ export default function WebsiteAnalyzerPage() {
     return () => clearInterval(timer);
   }, [scanning]);
 
-  // Load past audits from Supabase / localStorage
+  // Load past audits from Supabase / user-scoped localStorage
   useEffect(() => {
     async function loadPastAudits() {
-      if (!isSupabaseConfigured()) {
-        const local = localStorage.getItem('website_audit_history');
-        if (local) {
-          try { setRecentAudits(JSON.parse(local)); } catch {}
-        }
-        return;
-      }
-      try {
-        const supabase = getSupabaseBrowserClient();
-        const { data: auth } = await supabase.auth.getSession();
-        if (!auth.session?.access_token) return;
+      const authCtx = await getClientAuthContext();
+      const historyKey = getUserStorageKey('website_audit_history', authCtx.userId);
 
+      const local = localStorage.getItem(historyKey);
+      if (local) {
+        try { setRecentAudits(JSON.parse(local)); } catch {}
+      }
+
+      if (!isSupabaseConfigured() || !authCtx.accessToken) return;
+      try {
         const res = await fetch('/api/marketing-assets', {
-          headers: { Authorization: `Bearer ${auth.session.access_token}` }
+          headers: { Authorization: `Bearer ${authCtx.accessToken}` }
         });
         const data = await res.json();
         if (data.success && Array.isArray(data.assets)) {
@@ -921,6 +920,7 @@ export default function WebsiteAnalyzerPage() {
             .filter((a: any) => a.tool === 'website_analyzer' && a.result?.audit)
             .slice(0, 5);
           setRecentAudits(audits);
+          localStorage.setItem(historyKey, JSON.stringify(audits));
         }
       } catch (e) {
         console.warn('Could not load past audits:', e);
@@ -938,9 +938,8 @@ export default function WebsiteAnalyzerPage() {
     setReport(null);
 
     try {
-      const supabase = getSupabaseBrowserClient();
-      const { data: auth } = await supabase.auth.getSession();
-      const token = auth.session?.access_token;
+      const authCtx = await getClientAuthContext();
+      const token = authCtx.accessToken;
 
       const res = await fetch('/api/website-audit', {
         method: 'POST',
@@ -959,13 +958,13 @@ export default function WebsiteAnalyzerPage() {
       setReport(data.report);
       setActiveTab('overview');
 
-      // Cache locally
+      // Cache locally scoped by user
       const updated = [
         { id: `local-${Date.now()}`, title: `Audit - ${data.report.domain}`, created_at: new Date().toISOString(), result: data.report },
         ...recentAudits.slice(0, 4)
       ];
       setRecentAudits(updated);
-      localStorage.setItem('website_audit_history', JSON.stringify(updated));
+      localStorage.setItem(getUserStorageKey('website_audit_history', authCtx.userId), JSON.stringify(updated));
 
     } catch (err: any) {
       setErrorMsg(err.message || 'An error occurred while scanning the website.');

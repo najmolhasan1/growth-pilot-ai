@@ -3,6 +3,12 @@
 
 import { useState, useEffect } from 'react';
 import { Settings, Globe, User, Lock, Save, CheckCircle2, AlertCircle } from 'lucide-react';
+import {
+  fetchWorkspaceData,
+  getClientAuthContext,
+  getUserStorageKey,
+  saveWorkspaceData,
+} from '@/lib/user-storage';
 
 export default function WordPressSettings() {
   const [url, setUrl] = useState('');
@@ -11,23 +17,54 @@ export default function WordPressSettings() {
   const [status, setStatus] = useState<'idle' | 'saved' | 'error'>('idle');
 
   useEffect(() => {
-    const savedUrl = sessionStorage.getItem('wp_url') || '';
-    const savedUser = sessionStorage.getItem('wp_user') || '';
-    const savedPass = sessionStorage.getItem('wp_pass') || '';
-    setUrl(savedUrl);
-    setUsername(savedUser);
-    setAppPassword(savedPass);
+    let cancelled = false;
+    async function loadWpSettings() {
+      const auth = await getClientAuthContext();
+      const savedUrl = sessionStorage.getItem(getUserStorageKey('wp_url', auth.userId)) || '';
+      const savedUser = sessionStorage.getItem(getUserStorageKey('wp_user', auth.userId)) || '';
+      const savedPass = sessionStorage.getItem(getUserStorageKey('wp_pass', auth.userId)) || '';
+      if (!cancelled && (savedUrl || savedUser || savedPass)) {
+        setUrl(savedUrl);
+        setUsername(savedUser);
+        setAppPassword(savedPass);
+      }
+
+      if (auth.accessToken) {
+        const cloud = await fetchWorkspaceData<{ url?: string; username?: string; appPassword?: string }>(
+          'wordpress_config',
+          auth.accessToken
+        );
+        if (!cancelled && cloud && (cloud.url || cloud.username || cloud.appPassword)) {
+          setUrl(cloud.url || '');
+          setUsername(cloud.username || '');
+          setAppPassword(cloud.appPassword || '');
+          sessionStorage.setItem(getUserStorageKey('wp_url', auth.userId), cloud.url || '');
+          sessionStorage.setItem(getUserStorageKey('wp_user', auth.userId), cloud.username || '');
+          sessionStorage.setItem(getUserStorageKey('wp_pass', auth.userId), cloud.appPassword || '');
+        }
+      }
+    }
+    loadWpSettings();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!url || !username || !appPassword) {
       setStatus('error');
       setTimeout(() => setStatus('idle'), 3000);
       return;
     }
-    sessionStorage.setItem('wp_url', url);
-    sessionStorage.setItem('wp_user', username);
-    sessionStorage.setItem('wp_pass', appPassword);
+    const auth = await getClientAuthContext();
+    sessionStorage.setItem(getUserStorageKey('wp_url', auth.userId), url);
+    sessionStorage.setItem(getUserStorageKey('wp_user', auth.userId), username);
+    sessionStorage.setItem(getUserStorageKey('wp_pass', auth.userId), appPassword);
+    localStorage.setItem(
+      getUserStorageKey('growthpilot_wp_credentials', auth.userId),
+      JSON.stringify({ url, username, password: appPassword })
+    );
+    await saveWorkspaceData('wordpress_config', { url, username, appPassword }, auth.accessToken);
     setStatus('saved');
     setTimeout(() => setStatus('idle'), 3000);
   };

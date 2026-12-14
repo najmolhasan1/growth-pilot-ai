@@ -28,6 +28,12 @@ import {
   Users,
   Monitor,
 } from 'lucide-react';
+import {
+  fetchWorkspaceData,
+  getClientAuthContext,
+  getUserStorageKey,
+  saveWorkspaceData,
+} from '@/lib/user-storage';
 import { copyTextSafely } from '@/lib/clipboard';
 
 // ==========================================
@@ -114,19 +120,38 @@ export function EmailExecutionStudio({
   const [campaignSummary, setCampaignSummary] = useState<{ total: number; sent: number; failed: number } | null>(null);
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem('gp_email_settings');
-      if (stored) {
-        setSettings({ ...DEFAULT_EMAIL_SETTINGS, ...JSON.parse(stored) });
+    let cancelled = false;
+    async function loadEmailSettings() {
+      const auth = await getClientAuthContext();
+      const key = getUserStorageKey('gp_email_settings', auth.userId);
+      try {
+        const stored = localStorage.getItem(key);
+        if (!cancelled && stored) {
+          setSettings({ ...DEFAULT_EMAIL_SETTINGS, ...JSON.parse(stored) });
+        }
+      } catch {
+        // ignore
       }
-    } catch {
-      // ignore
+      if (auth.accessToken) {
+        const cloud = await fetchWorkspaceData<EmailGatewaySettings>('email_settings', auth.accessToken);
+        if (!cancelled && cloud) {
+          const merged = { ...DEFAULT_EMAIL_SETTINGS, ...cloud };
+          setSettings(merged);
+          localStorage.setItem(key, JSON.stringify(merged));
+        }
+      }
     }
+    loadEmailSettings();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const saveSettings = (e: React.FormEvent) => {
+  const saveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
-    localStorage.setItem('gp_email_settings', JSON.stringify(settings));
+    const auth = await getClientAuthContext();
+    localStorage.setItem(getUserStorageKey('gp_email_settings', auth.userId), JSON.stringify(settings));
+    await saveWorkspaceData('email_settings', settings, auth.accessToken);
     setSaveSuccess(true);
     setTimeout(() => {
       setSaveSuccess(false);
@@ -1256,19 +1281,38 @@ export function SmsExecutionStudio({ primaryOutput }: { primaryOutput: string })
   const [campaignSummary, setCampaignSummary] = useState<{ total: number; sent: number; failed: number } | null>(null);
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem('gp_sms_settings');
-      if (stored) {
-        setSettings({ ...DEFAULT_SMS_SETTINGS, ...JSON.parse(stored) });
+    let cancelled = false;
+    async function loadSmsSettings() {
+      const auth = await getClientAuthContext();
+      const key = getUserStorageKey('gp_sms_settings', auth.userId);
+      try {
+        const stored = localStorage.getItem(key);
+        if (!cancelled && stored) {
+          setSettings({ ...DEFAULT_SMS_SETTINGS, ...JSON.parse(stored) });
+        }
+      } catch {
+        // ignore
       }
-    } catch {
-      // ignore
+      if (auth.accessToken) {
+        const cloud = await fetchWorkspaceData<SmsGatewaySettings>('sms_settings', auth.accessToken);
+        if (!cancelled && cloud) {
+          const merged = { ...DEFAULT_SMS_SETTINGS, ...cloud };
+          setSettings(merged);
+          localStorage.setItem(key, JSON.stringify(merged));
+        }
+      }
     }
+    loadSmsSettings();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const saveSettings = (e: React.FormEvent) => {
+  const saveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
-    localStorage.setItem('gp_sms_settings', JSON.stringify(settings));
+    const auth = await getClientAuthContext();
+    localStorage.setItem(getUserStorageKey('gp_sms_settings', auth.userId), JSON.stringify(settings));
+    await saveWorkspaceData('sms_settings', settings, auth.accessToken);
     setSaveSuccess(true);
     setTimeout(() => {
       setSaveSuccess(false);
@@ -1936,12 +1980,16 @@ export function ProductCopyStudio({
     setWpSyncing(true);
     setWpStatus(null);
     try {
-      // Check stored WP credentials
-      const wpConfig = localStorage.getItem('growthpilot_wp_credentials');
-      if (!wpConfig) {
+      const auth = await getClientAuthContext();
+      // Check user-scoped WP credentials
+      const wpConfig = localStorage.getItem(getUserStorageKey('growthpilot_wp_credentials', auth.userId));
+      let parsed: Record<string, string> | null = wpConfig ? JSON.parse(wpConfig) : null;
+      if (!parsed && auth.accessToken) {
+        parsed = await fetchWorkspaceData<Record<string, string>>('wordpress_config', auth.accessToken);
+      }
+      if (!parsed) {
         throw new Error('No WordPress credentials found. Please configure WordPress under Dashboard > WordPress first.');
       }
-      const parsed = JSON.parse(wpConfig);
 
       const res = await fetch('/api/wordpress/publish', {
         method: 'POST',

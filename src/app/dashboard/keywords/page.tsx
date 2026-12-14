@@ -12,6 +12,7 @@ import {
 import { copyTextSafely } from '@/lib/clipboard';
 import { fetchSystemConfig } from '@/lib/admin-config';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
+import { getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
 
 interface SocialBuzzItem {
   platform: string;
@@ -65,20 +66,46 @@ export default function KeywordResearch() {
   useEffect(() => {
     let cancelled = false;
     async function loadReports() {
+      const auth = await getClientAuthContext();
+      const storageKey = getUserStorageKey('hero_keyword_reports', auth.userId);
+      const localRaw = localStorage.getItem(storageKey);
+      let localReports: SavedReport[] = [];
+      if (localRaw) {
+        try {
+          localReports = JSON.parse(localRaw) as SavedReport[];
+        } catch {
+          localReports = [];
+        }
+      }
+      if (!cancelled && localReports.length > 0) {
+        setSavedReports(localReports);
+      }
+
       try {
-        const response = await fetch('/api/keyword-reports');
-        const data = await response.json();
-        if (!cancelled && response.ok && data.success && Array.isArray(data.reports)) {
-          setSavedReports(data.reports as SavedReport[]);
-          return;
+        if (auth.accessToken) {
+          const response = await fetch('/api/keyword-reports', {
+            headers: { Authorization: `Bearer ${auth.accessToken}` },
+          });
+          const data = await response.json();
+          if (!cancelled && response.ok && data.success && Array.isArray(data.reports)) {
+            const cloudReports = data.reports as SavedReport[];
+            const cloudKeys = new Set(cloudReports.map((r) => r.id));
+            const cloudKeywords = new Set(cloudReports.map((r) => `${r.keyword}::${r.date}`));
+            const localOnly = localReports.filter(
+              (r) => !cloudKeys.has(r.id) && !cloudKeywords.has(`${r.keyword}::${r.date}`) && !/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(r.id)
+            );
+            const merged = [...localOnly, ...cloudReports].slice(0, 30);
+            setSavedReports(merged);
+            localStorage.setItem(storageKey, JSON.stringify(merged));
+            return;
+          }
         }
       } catch {
         console.warn('Supabase keyword reports unavailable; using browser-local reports.');
       }
 
-      const saved = localStorage.getItem('hero_keyword_reports');
-      if (!cancelled && saved) {
-        setSavedReports(JSON.parse(saved) as SavedReport[]);
+      if (!cancelled && localReports.length > 0) {
+        setSavedReports(localReports);
       }
     }
 
@@ -89,35 +116,47 @@ export default function KeywordResearch() {
   }, []);
 
   const saveReport = async (kw: string, d: KeywordData) => {
+    const auth = await getClientAuthContext();
+    const storageKey = getUserStorageKey('hero_keyword_reports', auth.userId);
     const r: SavedReport = { id: Date.now().toString(), keyword: kw, date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }), data: d };
     const updated = [r, ...savedReports].slice(0, 30);
     setSavedReports(updated);
-    localStorage.setItem('hero_keyword_reports', JSON.stringify(updated));
+    localStorage.setItem(storageKey, JSON.stringify(updated));
 
     try {
+      if (!auth.accessToken) return;
       const response = await fetch('/api/keyword-reports', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${auth.accessToken}`,
+        },
         body: JSON.stringify({ keyword: kw, language, data: d }),
       });
       const result = await response.json();
       if (response.ok && result.success && result.report?.id) {
-        const withDbId = [result.report as SavedReport, ...savedReports.filter(report => report.id !== r.id)].slice(0, 30);
+        const withDbId = [result.report as SavedReport, ...updated.filter(report => report.id !== r.id)].slice(0, 30);
         setSavedReports(withDbId);
-        localStorage.setItem('hero_keyword_reports', JSON.stringify(withDbId));
+        localStorage.setItem(storageKey, JSON.stringify(withDbId));
       }
     } catch {
       console.warn('Supabase keyword report save failed; keeping browser-local copy.');
     }
   };
 
-  const deleteReport = (id: string) => {
+  const deleteReport = async (id: string) => {
+    const auth = await getClientAuthContext();
+    const storageKey = getUserStorageKey('hero_keyword_reports', auth.userId);
     const u = savedReports.filter(r => r.id !== id);
     setSavedReports(u);
-    localStorage.setItem('hero_keyword_reports', JSON.stringify(u));
+    localStorage.setItem(storageKey, JSON.stringify(u));
+    if (!auth.accessToken) return;
     fetch('/api/keyword-reports', {
       method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${auth.accessToken}`,
+      },
       body: JSON.stringify({ id }),
     }).catch(() => console.warn('Supabase keyword report delete failed.'));
   };
