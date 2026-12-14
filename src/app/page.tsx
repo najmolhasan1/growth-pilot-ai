@@ -1404,16 +1404,11 @@ export default function LandingPage() {
                     {/* Ambient Radial Spotlight */}
                     <div className="absolute -left-12 top-1/2 -translate-y-1/2 w-[420px] h-[420px] rounded-full bg-gradient-to-r from-[#FF4D42]/28 via-[#FF8A00]/16 to-transparent blur-[85px] pointer-events-none" />
 
-                    {/* 3 Rotating Suite Pills Aligned on the Half-Circle (All 3 always visible in rotating carousel) */}
+                    {/* 3 Rotating Suite Pills Aligned on the Half-Circle (GPU x/y spring, zero layout thrash) */}
                     {featureCategories.map((cat, idx) => {
-                      // Carousel relative index (0 = Center Apex, 1 = Bottom, 2 = Top)
                       const rel = (idx - activeIndex + featureCategories.length) % featureCategories.length;
                       const isActive = rel === 0;
 
-                      // R=270, cx=0, cy=280:
-                      // rel = 0 (Center Apex): x = 270, y = 280
-                      // rel = 1 (Bottom Arc): x = 213, y = 446
-                      // rel = 2 (Top Arc): x = 213, y = 114
                       let targetX = 270;
                       let targetY = 280;
 
@@ -1429,32 +1424,41 @@ export default function LandingPage() {
                       }
 
                       return (
-                        <motion.button
+                        <motion.div
                           key={cat.id}
                           initial={false}
                           animate={{
-                            left: `${targetX}px`,
-                            top: `${targetY}px`,
-                            x: '-50%',
-                            y: '-50%',
-                            scale: isActive ? 1.05 : 0.90,
+                            x: targetX,
+                            y: targetY,
+                            scale: isActive ? 1.05 : 0.9,
                           }}
                           style={{
                             zIndex: isActive ? 30 : 20,
+                            willChange: 'transform',
                           }}
-                          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                          onClick={() => selectSuiteCategory(cat.id)}
-                          className={`absolute cursor-pointer flex items-center gap-2.5 px-4 py-2.5 rounded-full transition-all duration-300 select-none whitespace-nowrap shadow-md group ${
-                            isActive
-                              ? 'bg-gradient-to-r from-[#FF4D42] via-[#FF622E] to-[#FF8A00] text-white shadow-[0_0_28px_rgba(255,85,51,0.7),inset_0_1px_1px_rgba(255,255,255,0.4)] border border-white/40 ring-1 ring-[#FF8A00]/40'
-                              : 'bg-white/95 dark:bg-[#180e0d]/90 hover:bg-white dark:hover:bg-[#251512] text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white border border-neutral-300/80 dark:border-white/10 hover:border-[#FF5533]/40 backdrop-blur-xl'
-                          }`}
+                          transition={{
+                            type: 'spring',
+                            stiffness: 165,
+                            damping: 24,
+                            mass: 0.9,
+                          }}
+                          className="absolute left-0 top-0"
                         >
-                          <cat.icon size={16} className={`shrink-0 transition-colors ${isActive ? 'text-white' : 'text-[#FF8526] group-hover:text-neutral-900 dark:group-hover:text-white'}`} />
-                          <span className={`text-xs sm:text-[13px] font-semibold tracking-wide transition-colors ${isActive ? 'text-white' : 'text-neutral-700 dark:text-neutral-300 group-hover:text-neutral-900 dark:group-hover:text-white'}`}>
-                            {cat.badge}
-                          </span>
-                        </motion.button>
+                          <button
+                            type="button"
+                            onClick={() => selectSuiteCategory(cat.id)}
+                            className={`-translate-x-1/2 -translate-y-1/2 cursor-pointer flex items-center gap-2.5 px-4 py-2.5 rounded-full transition-colors duration-300 select-none whitespace-nowrap shadow-md group ${
+                              isActive
+                                ? 'bg-gradient-to-r from-[#FF4D42] via-[#FF622E] to-[#FF8A00] text-white shadow-[0_0_28px_rgba(255,85,51,0.7),inset_0_1px_1px_rgba(255,255,255,0.4)] border border-white/40 ring-1 ring-[#FF8A00]/40'
+                                : 'bg-white/95 dark:bg-[#180e0d]/90 hover:bg-white dark:hover:bg-[#251512] text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white border border-neutral-300/80 dark:border-white/10 hover:border-[#FF5533]/40 backdrop-blur-xl'
+                            }`}
+                          >
+                            <cat.icon size={16} className={`shrink-0 transition-colors ${isActive ? 'text-white' : 'text-[#FF8526] group-hover:text-neutral-900 dark:group-hover:text-white'}`} />
+                            <span className={`text-xs sm:text-[13px] font-semibold tracking-wide transition-colors ${isActive ? 'text-white' : 'text-neutral-700 dark:text-neutral-300 group-hover:text-neutral-900 dark:group-hover:text-white'}`}>
+                              {cat.badge}
+                            </span>
+                          </button>
+                        </motion.div>
                       );
                     })}
 
@@ -1467,151 +1471,103 @@ export default function LandingPage() {
                     </div>
                   </div>
 
-                  {/* ── Right Side: Brand Orange Glassmorphic 3D Stacked Deck (Inactive Cards Blurred) ── */}
+                  {/* ── Right Side: Brand Orange Glassmorphic 3D Stacked Deck (Unified GPU Spring Deck) ── */}
                   <div className="w-full max-w-[660px] mx-auto lg:ml-[540px] lg:mr-auto relative flex items-center justify-center min-h-[520px]">
-                    {/* Desktop Stacked View */}
-                    <div className="hidden lg:flex relative w-full items-center justify-center">
+                    {/* Desktop Stacked View — Single unified card structure animated purely via transform & opacity */}
+                    <div className="hidden lg:flex relative w-full h-[480px] items-center justify-center">
                       {featureCategories.map((s, idx) => {
                         const offset = (idx - activeIndex + featureCategories.length) % featureCategories.length;
+                        const isFront = offset === 0;
+                        const isNext = offset === 1;
 
-                        // Active Card (Front, Center, Crisp, Full Brand Orange Glassmorphism)
-                        if (offset === 0) {
-                          return (
-                            <motion.div
-                              key={s.id}
-                              layout
-                              initial={false}
-                              animate={{ opacity: 1, scale: 1, y: 0 }}
-                              style={{ zIndex: 20 }}
-                              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                              className={`relative w-full rounded-3xl px-7 py-5 sm:px-8 sm:py-5.5 text-neutral-900 dark:text-white border overflow-hidden ${
-                                theme === 'dark'
+                        const targetY = isFront ? 0 : isNext ? 68 : -68;
+                        const targetScale = isFront ? 1 : 0.91;
+                        const targetOpacity = isFront ? 1 : 0.42;
+                        const targetZ = isFront ? 30 : isNext ? 15 : 10;
+
+                        return (
+                          <motion.div
+                            key={s.id}
+                            initial={false}
+                            onClick={!isFront ? () => selectSuiteCategory(s.id) : undefined}
+                            animate={{
+                              y: targetY,
+                              scale: targetScale,
+                              opacity: targetOpacity,
+                            }}
+                            whileHover={!isFront ? { opacity: 0.72, scale: 0.925 } : undefined}
+                            transition={{
+                              type: 'spring',
+                              stiffness: 165,
+                              damping: 24,
+                              mass: 0.9,
+                            }}
+                            style={{
+                              zIndex: targetZ,
+                              willChange: 'transform, opacity',
+                            }}
+                            className={`absolute inset-x-0 w-full rounded-3xl px-7 py-5 sm:px-8 sm:py-5.5 text-neutral-900 dark:text-white border overflow-hidden transition-colors duration-300 ${
+                              !isFront ? 'cursor-pointer select-none' : ''
+                            } ${
+                              theme === 'dark'
+                                ? isFront
                                   ? 'bg-[#140807] bg-gradient-to-br from-[#1c0e0e] via-[#160a09] to-[#0e0706] border-[#FF5533]/45 shadow-[0_30px_70px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,170,0,0.2),0_0_35px_rgba(255,85,51,0.22)]'
-                                  : 'bg-white bg-gradient-to-br from-white via-[#fff8f5] to-[#fff1eb] border-orange-500/30 shadow-[0_20px_50px_rgba(255,85,51,0.12)]'
+                                  : 'bg-[#150a09] border-[#FF5533]/25 shadow-2xl'
+                                : isFront
+                                  ? 'bg-white bg-gradient-to-br from-white via-[#fff8f5] to-[#fff1eb] border-orange-500/30 shadow-[0_20px_50px_rgba(255,85,51,0.12)]'
+                                  : 'bg-[#fff8f5] border-orange-200 shadow-lg'
+                            }`}
+                          >
+                            {/* Left Pointer Notch Aligning with Laser (visible on active front card) */}
+                            <div
+                              className={`absolute -left-1.5 top-1/2 -translate-y-1/2 w-0 h-0 border-y-[7px] border-y-transparent border-r-[8px] border-r-[#FF8526] transition-opacity duration-300 ${
+                                isFront ? 'opacity-100' : 'opacity-0'
                               }`}
-                            >
-                              {/* Left Pointer Notch Aligning with Laser */}
-                              <div className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-0 h-0 border-y-[7px] border-y-transparent border-r-[8px] border-r-[#FF8526]" />
+                            />
 
-                              {/* Glowing orange top highlight rim */}
-                              <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#FF8526] to-transparent pointer-events-none shadow-[0_0_8px_#FF8526]" />
+                            {/* Glowing orange top highlight rim */}
+                            <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#FF8526] to-transparent pointer-events-none shadow-[0_0_8px_#FF8526]" />
 
-                              {/* Ambient internal glass flame aura */}
-                              <div className="absolute -right-16 -bottom-16 w-72 h-72 rounded-full bg-gradient-to-br from-[#FF4D42]/20 dark:from-[#FF4D42]/30 via-[#FF8526]/12 dark:via-[#FF8526]/18 to-transparent blur-[55px] pointer-events-none" />
+                            {/* Ambient internal glass flame aura */}
+                            <div className="absolute -right-16 -bottom-16 w-72 h-72 rounded-full bg-gradient-to-br from-[#FF4D42]/20 dark:from-[#FF4D42]/30 via-[#FF8526]/12 dark:via-[#FF8526]/18 to-transparent blur-[55px] pointer-events-none" />
 
-                              {/* Category Badge */}
-                              <div className="mb-1.5">
-                                <span className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-[#fff1ed] dark:bg-[#FF5533]/20 text-[#FF5533] dark:text-[#FFAA00] border border-orange-500/25 dark:border-[#FF5533]/40 text-[11px] font-mono font-black tracking-widest uppercase shadow-xs backdrop-blur-md">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-[#FF622E] animate-pulse" />
-                                  {s.badge}
-                                </span>
-                              </div>
-
-                              {/* Headline */}
-                              <h3 className="text-lg sm:text-xl font-black text-neutral-900 dark:text-white tracking-tight uppercase mb-3 leading-snug drop-shadow-xs">
-                                {s.headline}
-                              </h3>
-
-                              {/* Tool Capsules - Outline-free solid soft background aligned with card palette */}
-                              <div className="space-y-2">
-                                {s.capsules.map((cap) => (
-                                  <div
-                                    key={cap.title}
-                                    className="flex items-center gap-3.5 sm:gap-4 rounded-2xl bg-[#fff1ed] dark:bg-[#241311] hover:bg-[#ffe7e0] dark:hover:bg-[#2d1815] border-0 pl-5 sm:pl-6 pr-4 sm:pr-5 py-2.5 transition-all duration-200 group cursor-pointer shadow-xs"
-                                  >
-                                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#FF4D42] via-[#FF622E] to-[#FF8526] text-white shadow-md border-0 group-hover:scale-105 transition-all">
-                                      <cap.icon size={15} />
-                                    </div>
-                                    <span className="text-sm font-medium text-neutral-800 dark:text-neutral-200 group-hover:text-neutral-900 dark:group-hover:text-white tracking-normal">
-                                      {cap.title}
-                                    </span>
-                                    <ArrowRight size={14} className="text-[#FF8526] group-hover:text-[#FFAA00] group-hover:translate-x-1 transition-all ml-auto shrink-0 mr-1 sm:mr-1.5" />
-                                  </div>
-                                ))}
-                              </div>
-                            </motion.div>
-                          );
-                        }
-
-                        // Next Card (Peeked Below - Blurred)
-                        if (offset === 1) {
-                          return (
-                            <motion.div
-                              key={s.id}
-                              layout
-                              onClick={() => selectSuiteCategory(s.id)}
-                              initial={false}
-                              animate={{ opacity: 0.4, scale: 0.92, y: 0 }}
-                              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                              className={`absolute -bottom-8 sm:-bottom-10 inset-x-0 z-10 w-full rounded-3xl border px-7 py-4 sm:px-8 sm:py-4.5 text-neutral-700 dark:text-neutral-300 cursor-pointer hover:opacity-75 hover:border-[#FF5533]/60 transition-all select-none overflow-hidden shadow-lg dark:shadow-2xl ${
-                                theme === 'dark'
-                                  ? 'bg-[#150a09] border-[#FF5533]/25'
-                                  : 'bg-[#fff8f5] border-orange-200'
-                              }`}
-                            >
-                              <div className="flex items-center justify-between mb-1.5">
-                                <span className="text-[11px] font-mono font-black uppercase text-[#FF5533] dark:text-[#FFAA00]">
-                                  {s.badge}
-                                </span>
+                            {/* Category Badge + Expand hint */}
+                            <div className="mb-1.5 flex items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-[#fff1ed] dark:bg-[#FF5533]/20 text-[#FF5533] dark:text-[#FFAA00] border border-orange-500/25 dark:border-[#FF5533]/40 text-[11px] font-mono font-black tracking-widest uppercase shadow-xs backdrop-blur-md">
+                                <span className={`w-1.5 h-1.5 rounded-full bg-[#FF622E] ${isFront ? 'animate-pulse' : ''}`} />
+                                {s.badge}
+                              </span>
+                              {!isFront && (
                                 <span className="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-300 bg-amber-500/10 dark:bg-amber-500/20 px-2.5 py-0.5 rounded-full border border-amber-500/35">
                                   Click to expand
                                 </span>
-                              </div>
-                              <h4 className="text-sm sm:text-base font-black text-neutral-900 dark:text-white tracking-tight uppercase line-clamp-1">
-                                {s.headline}
-                              </h4>
-                              <div className="mt-2 space-y-1.5 opacity-65">
-                                {s.capsules.slice(0, 2).map((cap) => (
-                                  <div key={cap.title} className="flex items-center gap-2.5 rounded-xl bg-[#fff1ed] dark:bg-[#221312] border-0 pl-4 pr-3 py-1.5 text-xs text-neutral-700 dark:text-neutral-300 font-medium">
-                                    <cap.icon size={12} className="shrink-0 text-[#FFAA00]" />
-                                    <span>{cap.title}</span>
-                                  </div>
-                                ))}
-                              </div>
-                            </motion.div>
-                          );
-                        }
+                              )}
+                            </div>
 
-                        // Previous Card (Peeked Above - Blurred)
-                        if (offset === 2) {
-                          return (
-                            <motion.div
-                              key={s.id}
-                              layout
-                              onClick={() => selectSuiteCategory(s.id)}
-                              initial={false}
-                              animate={{ opacity: 0.4, scale: 0.92, y: 0 }}
-                              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                              className={`absolute -top-8 sm:-top-10 inset-x-0 z-10 w-full rounded-3xl border px-7 py-4 sm:px-8 sm:py-4.5 text-neutral-700 dark:text-neutral-300 cursor-pointer hover:opacity-75 hover:border-[#FF5533]/60 transition-all select-none overflow-hidden shadow-lg dark:shadow-2xl ${
-                                theme === 'dark'
-                                  ? 'bg-[#150a09] border-[#FF5533]/25'
-                                  : 'bg-[#fff8f5] border-orange-200'
-                              }`}
-                            >
-                              <div className="flex items-center justify-between mb-1.5">
-                                <span className="text-[11px] font-mono font-black uppercase text-[#FF5533] dark:text-[#FFAA00]">
-                                  {s.badge}
-                                </span>
-                                <span className="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-300 bg-amber-500/10 dark:bg-amber-500/20 px-2.5 py-0.5 rounded-full border border-amber-500/35">
-                                  Click to expand
-                                </span>
-                              </div>
-                              <h4 className="text-sm sm:text-base font-black text-neutral-900 dark:text-white tracking-tight uppercase line-clamp-1">
-                                {s.headline}
-                              </h4>
-                              <div className="mt-2 space-y-1.5 opacity-65">
-                                {s.capsules.slice(0, 2).map((cap) => (
-                                  <div key={cap.title} className="flex items-center gap-2.5 rounded-xl bg-[#fff1ed] dark:bg-[#221312] border-0 pl-4 pr-3 py-1.5 text-xs text-neutral-700 dark:text-neutral-300 font-medium">
-                                    <cap.icon size={12} className="shrink-0 text-[#FFAA00]" />
-                                    <span>{cap.title}</span>
-                                  </div>
-                                ))}
-                              </div>
-                            </motion.div>
-                          );
-                        }
+                            {/* Headline */}
+                            <h3 className="text-lg sm:text-xl font-black text-neutral-900 dark:text-white tracking-tight uppercase mb-3 leading-snug drop-shadow-xs">
+                              {s.headline}
+                            </h3>
 
-                        return null;
+                            {/* Tool Capsules */}
+                            <div className={`space-y-2 transition-all duration-300 ${!isFront ? 'blur-[1.5px] opacity-65 pointer-events-none' : ''}`}>
+                              {s.capsules.map((cap) => (
+                                <div
+                                  key={cap.title}
+                                  className="flex items-center gap-3.5 sm:gap-4 rounded-2xl bg-[#fff1ed] dark:bg-[#241311] hover:bg-[#ffe7e0] dark:hover:bg-[#2d1815] border-0 pl-5 sm:pl-6 pr-4 sm:pr-5 py-2.5 transition-colors duration-200 group cursor-pointer shadow-xs"
+                                >
+                                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#FF4D42] via-[#FF622E] to-[#FF8526] text-white shadow-md border-0 group-hover:scale-105 transition-transform">
+                                    <cap.icon size={15} />
+                                  </div>
+                                  <span className="text-sm font-medium text-neutral-800 dark:text-neutral-200 group-hover:text-neutral-900 dark:group-hover:text-white tracking-normal">
+                                    {cap.title}
+                                  </span>
+                                  <ArrowRight size={14} className="text-[#FF8526] group-hover:text-[#FFAA00] group-hover:translate-x-1 transition-transform ml-auto shrink-0 mr-1 sm:mr-1.5" />
+                                </div>
+                              ))}
+                            </div>
+                          </motion.div>
+                        );
                       })}
                     </div>
 
