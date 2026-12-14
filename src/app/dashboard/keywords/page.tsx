@@ -14,6 +14,12 @@ import { fetchSystemConfig } from '@/lib/admin-config';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
 import { getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
 import { showDashboardWarning } from '@/lib/dashboard-warning';
+import {
+  fetchWithWorkspaceCache,
+  getCachedResource,
+  getSyncActiveUserId,
+  setCachedResource,
+} from '@/lib/workspace-cache';
 
 interface SocialBuzzItem {
   platform: string;
@@ -66,30 +72,42 @@ export default function KeywordResearch() {
 
   useEffect(() => {
     let cancelled = false;
+    const syncUid = getSyncActiveUserId();
+    const syncCached = getCachedResource<SavedReport[]>(syncUid, 'keyword_reports', 'hero_keyword_reports');
+    if (syncCached.data && syncCached.data.length > 0) {
+      setSavedReports(syncCached.data);
+    }
+
     async function loadReports() {
       const auth = await getClientAuthContext();
       const storageKey = getUserStorageKey('hero_keyword_reports', auth.userId);
-      const localRaw = localStorage.getItem(storageKey);
-      let localReports: SavedReport[] = [];
-      if (localRaw) {
-        try {
-          localReports = JSON.parse(localRaw) as SavedReport[];
-        } catch {
-          localReports = [];
-        }
+      const mem = getCachedResource<SavedReport[]>(auth.userId, 'keyword_reports', 'hero_keyword_reports');
+      if (!cancelled && mem.data && mem.data.length > 0) {
+        setSavedReports(mem.data);
       }
-      if (!cancelled && localReports.length > 0) {
-        setSavedReports(localReports);
-      }
+      if (mem.isFresh && mem.data) return;
+
+      const localReports = mem.data || [];
 
       try {
         if (auth.accessToken) {
-          const response = await fetch('/api/keyword-reports', {
-            headers: { Authorization: `Bearer ${auth.accessToken}` },
+          const cloudReports = await fetchWithWorkspaceCache({
+            userId: auth.userId,
+            resource: 'keyword_reports',
+            localBaseKey: 'hero_keyword_reports',
+            fetcher: async () => {
+              const response = await fetch('/api/keyword-reports', {
+                headers: { Authorization: `Bearer ${auth.accessToken}` },
+              });
+              const data = await response.json();
+              if (!response.ok || !data.success || !Array.isArray(data.reports)) {
+                throw new Error('Failed to load keyword reports');
+              }
+              return data.reports as SavedReport[];
+            },
           });
-          const data = await response.json();
-          if (!cancelled && response.ok && data.success && Array.isArray(data.reports)) {
-            const cloudReports = data.reports as SavedReport[];
+
+          if (!cancelled) {
             const cloudKeys = new Set(cloudReports.map((r) => r.id));
             const cloudKeywords = new Set(cloudReports.map((r) => `${r.keyword}::${r.date}`));
             const localOnly = localReports.filter(
@@ -97,7 +115,7 @@ export default function KeywordResearch() {
             );
             const merged = [...localOnly, ...cloudReports].slice(0, 30);
             setSavedReports(merged);
-            localStorage.setItem(storageKey, JSON.stringify(merged));
+            setCachedResource(auth.userId, 'keyword_reports', merged, 'hero_keyword_reports');
             return;
           }
         }
@@ -125,11 +143,10 @@ export default function KeywordResearch() {
 
   const saveReport = async (kw: string, d: KeywordData) => {
     const auth = await getClientAuthContext();
-    const storageKey = getUserStorageKey('hero_keyword_reports', auth.userId);
     const r: SavedReport = { id: Date.now().toString(), keyword: kw, date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }), data: d };
     const updated = [r, ...savedReports].slice(0, 30);
     setSavedReports(updated);
-    localStorage.setItem(storageKey, JSON.stringify(updated));
+    setCachedResource(auth.userId, 'keyword_reports', updated, 'hero_keyword_reports');
 
     try {
       if (!auth.accessToken) return;
@@ -145,7 +162,7 @@ export default function KeywordResearch() {
       if (response.ok && result.success && result.report?.id) {
         const withDbId = [result.report as SavedReport, ...updated.filter(report => report.id !== r.id)].slice(0, 30);
         setSavedReports(withDbId);
-        localStorage.setItem(storageKey, JSON.stringify(withDbId));
+        setCachedResource(auth.userId, 'keyword_reports', withDbId, 'hero_keyword_reports');
       }
     } catch {
       showDashboardWarning({
@@ -159,10 +176,9 @@ export default function KeywordResearch() {
 
   const deleteReport = async (id: string) => {
     const auth = await getClientAuthContext();
-    const storageKey = getUserStorageKey('hero_keyword_reports', auth.userId);
     const u = savedReports.filter(r => r.id !== id);
     setSavedReports(u);
-    localStorage.setItem(storageKey, JSON.stringify(u));
+    setCachedResource(auth.userId, 'keyword_reports', u, 'hero_keyword_reports');
     if (!auth.accessToken) return;
     fetch('/api/keyword-reports', {
       method: 'DELETE',
@@ -201,19 +217,12 @@ export default function KeywordResearch() {
     if (!keyword.trim()) return;
     setLoading(true); setError(null); setData(null);
 
-    // Enforce trial limit for keyword reports (dynamic config — synced from Admin Panel)
+    // Enforce trial limit using instant cached session (AuthGate keeps metadata refreshed in background)
     let isPlus = false;
     try {
-      // refreshSession() fetches fresh user_metadata from server (reflects admin changes instantly)
-      const { data } = await getSupabaseBrowserClient().auth.refreshSession();
+      const { data } = await getSupabaseBrowserClient().auth.getSession();
       isPlus = data.session?.user?.user_metadata?.plan === 'Plus';
-    } catch {
-      // fallback to cached
-      try {
-        const { data } = await getSupabaseBrowserClient().auth.getUser();
-        isPlus = data.user?.user_metadata?.plan === 'Plus';
-      } catch { /* ignore */ }
-    }
+    } catch { /* ignore */ }
 
     if (!isPlus) {
       let limitValue = 3;

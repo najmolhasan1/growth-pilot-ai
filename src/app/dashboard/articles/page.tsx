@@ -10,6 +10,12 @@ import Link from 'next/link';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
 import { getClientAuthContext, getUserStorageKey, migrateLegacyArticlesIfAdmin } from '@/lib/user-storage';
 import { showDashboardWarning } from '@/lib/dashboard-warning';
+import {
+  fetchWithWorkspaceCache,
+  getCachedResource,
+  getSyncActiveUserId,
+  setCachedResource,
+} from '@/lib/workspace-cache';
 
 interface Article {
   id: string;
@@ -40,8 +46,15 @@ export default function MyArticles() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeUserId, setActiveUserId] = useState<string | null>(null);
 
-  async function loadArticles() {
+  async function loadArticles(forceRefresh = false) {
     try {
+      const syncUid = getSyncActiveUserId();
+      const cachedSync = getCachedResource<Article[]>(syncUid, 'articles', 'generated_articles');
+      if (cachedSync.data && cachedSync.data.length > 0) {
+        setArticles(cachedSync.data);
+        setLoading(false);
+      }
+
       const ctx = await getClientAuthContext();
       const token = ctx.accessToken || undefined;
       const userId = ctx.userId;
@@ -78,55 +91,74 @@ export default function MyArticles() {
         }
       });
 
+      if (localCombined.length > 0) {
+        setArticles(localCombined);
+        setLoading(false);
+      }
+
+      const memCache = getCachedResource<Article[]>(userId, 'articles');
+      const hasPending = generatedStore.some((a) => a._localPending);
+      if (!forceRefresh && memCache.isFresh && memCache.data && !hasPending) {
+        setArticles(memCache.data);
+        return;
+      }
+
       try {
         if (token) {
-          const response = await fetch('/api/articles', {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          const data = await response.json();
-          if (response.ok && data.success && Array.isArray(data.articles)) {
-            const cloudList = data.articles as Article[];
-            const cloudIds = new Set(cloudList.map((a) => a.id));
-            const cloudTitles = new Set(cloudList.map((a) => `${a.title}::${a.wordCount || 0}`));
-
-            const pendingLocal = localCombined.filter(
-              (localItem) =>
-                !cloudIds.has(localItem.id) &&
-                !cloudTitles.has(`${localItem.title}::${localItem.wordCount || 0}`) &&
-                (localItem._localPending || !/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(localItem.id))
-            );
-
-            const promoted: Article[] = [];
-            for (const draft of pendingLocal) {
-              if (draft.fullData) {
-                try {
-                  const syncRes = await fetch('/api/articles', {
-                    method: 'POST',
-                    headers: {
-                      'Content-Type': 'application/json',
-                      Authorization: `Bearer ${token}`,
-                    },
-                    body: JSON.stringify(draft),
-                  });
-                  const syncPayload = await syncRes.json();
-                  if (syncRes.ok && syncPayload.success && syncPayload.article) {
-                    promoted.push(syncPayload.article);
-                    continue;
-                  }
-                } catch {
-                  // Keep local pending draft
-                }
+          const cloudList = await fetchWithWorkspaceCache({
+            userId,
+            resource: 'articles',
+            localBaseKey: 'generated_articles',
+            fetcher: async () => {
+              const response = await fetch('/api/articles?summary=1', {
+                headers: { Authorization: `Bearer ${token}` },
+              });
+              const data = await response.json();
+              if (!response.ok || !data.success || !Array.isArray(data.articles)) {
+                throw new Error('Failed to load articles');
               }
-              promoted.push(draft);
-            }
+              return data.articles as Article[];
+            },
+          });
 
-            const merged = Array.from(new Map([...promoted, ...cloudList].map((a) => [a.id, a])).values());
-            setArticles(merged);
-            if (typeof window !== 'undefined') {
-              localStorage.setItem(storageKey, JSON.stringify(merged));
+          const cloudIds = new Set(cloudList.map((a) => a.id));
+          const cloudTitles = new Set(cloudList.map((a) => `${a.title}::${a.wordCount || 0}`));
+
+          const pendingLocal = localCombined.filter(
+            (localItem) =>
+              !cloudIds.has(localItem.id) &&
+              !cloudTitles.has(`${localItem.title}::${localItem.wordCount || 0}`) &&
+              (localItem._localPending || !/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(localItem.id))
+          );
+
+          const promoted: Article[] = [];
+          for (const draft of pendingLocal) {
+            if (draft.fullData) {
+              try {
+                const syncRes = await fetch('/api/articles', {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`,
+                  },
+                  body: JSON.stringify(draft),
+                });
+                const syncPayload = await syncRes.json();
+                if (syncRes.ok && syncPayload.success && syncPayload.article) {
+                  promoted.push(syncPayload.article);
+                  continue;
+                }
+              } catch {
+                // Keep local pending draft
+              }
             }
-            return;
+            promoted.push(draft);
           }
+
+          const merged = Array.from(new Map([...promoted, ...cloudList].map((a) => [a.id, a])).values());
+          setArticles(merged);
+          setCachedResource(userId, 'articles', merged, 'generated_articles');
+          return;
         }
       } catch {
         showDashboardWarning({
@@ -134,7 +166,7 @@ export default function MyArticles() {
           message: 'Showing your locally saved articles for this account because the cloud article library could not be reached.',
           severity: 'warning',
           actions: [
-            { label: 'Retry Sync', onClick: () => loadArticles(), variant: 'primary' },
+            { label: 'Retry Sync', onClick: () => loadArticles(true), variant: 'primary' },
             { label: 'SEO Overview', href: '/dashboard/seo', variant: 'secondary' },
           ],
         });
@@ -163,11 +195,7 @@ export default function MyArticles() {
     if (confirm('Permanently delete this article report?')) {
       const updated = articles.filter(a => a.id !== id);
       setArticles(updated);
-      
-      const storageKey = getUserStorageKey('generated_articles', activeUserId);
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(storageKey, JSON.stringify(updated.filter(a => a.fullData)));
-      }
+      setCachedResource(activeUserId, 'articles', updated, 'generated_articles');
 
       try {
         let token: string | undefined;

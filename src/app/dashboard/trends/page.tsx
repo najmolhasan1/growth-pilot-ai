@@ -10,6 +10,12 @@ import {
 } from 'lucide-react';
 import { getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
 import { showDashboardWarning } from '@/lib/dashboard-warning';
+import {
+  fetchWithWorkspaceCache,
+  getCachedResource,
+  getSyncActiveUserId,
+  setCachedResource,
+} from '@/lib/workspace-cache';
 
 interface Trend {
   id?: string;
@@ -41,17 +47,23 @@ export default function TrendTracker() {
   const [generatedAt, setGeneratedAt] = useState('');
   const [methodology, setMethodology] = useState('');
 
-  const fetchTrends = async () => {
+  const fetchTrends = async (forceRefresh = true) => {
     setLoading(true);
     try {
       const auth = await getClientAuthContext();
-      const res = await fetch('/api/trends');
+      const res = await fetch(forceRefresh ? '/api/trends?refresh=1' : '/api/trends');
       const data = await res.json();
       if (data.success) {
         setTrends(data.trends);
         setRecommendations(data.recommendations || []);
         setGeneratedAt(data.generatedAt || '');
         setMethodology(data.methodology || '');
+        setCachedResource(auth.userId, 'trends', {
+          trends: data.trends,
+          recommendations: data.recommendations || [],
+          generatedAt: data.generatedAt || '',
+          methodology: data.methodology || '',
+        });
         localStorage.setItem(getUserStorageKey('hero_trends', auth.userId), JSON.stringify(data.trends));
         localStorage.setItem(getUserStorageKey('hero_recommendations', auth.userId), JSON.stringify(data.recommendations || []));
         localStorage.setItem(getUserStorageKey('hero_trends_date', auth.userId), new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' }));
@@ -66,56 +78,88 @@ export default function TrendTracker() {
     }
   };
 
-  // Load browser-persisted trend state once the client is mounted.
+  // Load browser-persisted & prefetched trend state immediately on mount (0ms).
   useEffect(() => {
     let cancelled = false;
 
+    const syncUid = getSyncActiveUserId();
+    const syncTrendPack = getCachedResource<{
+      trends?: Trend[];
+      recommendations?: Trend[];
+      generatedAt?: string;
+      methodology?: string;
+    }>(syncUid, 'trends', undefined, 10 * 60_000);
+    if (syncTrendPack.data?.trends && syncTrendPack.data.trends.length > 0) {
+      setTrends(syncTrendPack.data.trends);
+      setRecommendations(syncTrendPack.data.recommendations || []);
+      setGeneratedAt(syncTrendPack.data.generatedAt || '');
+      setMethodology(syncTrendPack.data.methodology || '');
+    }
+    const syncBookmarks = getCachedResource<Trend[]>(syncUid, 'trend_bookmarks', 'hero_bookmarks');
+    if (syncBookmarks.data && syncBookmarks.data.length > 0) {
+      setSavedTrends(syncBookmarks.data);
+    }
+
     async function initTrendsPage() {
       const auth = await getClientAuthContext();
-      const bookmarksKey = getUserStorageKey('hero_bookmarks', auth.userId);
+      const memTrends = getCachedResource<{
+        trends?: Trend[];
+        recommendations?: Trend[];
+        generatedAt?: string;
+        methodology?: string;
+      }>(auth.userId, 'trends', undefined, 10 * 60_000);
+
       const savedT = localStorage.getItem(getUserStorageKey('hero_trends', auth.userId));
       const savedR = localStorage.getItem(getUserStorageKey('hero_recommendations', auth.userId));
       const cachedDate = localStorage.getItem(getUserStorageKey('hero_trends_date', auth.userId));
       const cachedVersion = localStorage.getItem(getUserStorageKey('hero_trends_version', auth.userId));
       const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
 
-      if (!cancelled && savedT) {
-        setTrends(JSON.parse(savedT));
-      }
-      if (!cancelled && savedR) {
-        setRecommendations(JSON.parse(savedR));
-      }
-      if (!cancelled) {
-        setGeneratedAt(localStorage.getItem(getUserStorageKey('hero_trends_generated_at', auth.userId)) || '');
-        setMethodology(localStorage.getItem(getUserStorageKey('hero_trends_methodology', auth.userId)) || '');
-      }
-
-      if (!savedT || cachedDate !== today || cachedVersion !== INTELLIGENCE_CACHE_VERSION) {
-        fetchTrends();
-      }
-
-      const savedB = localStorage.getItem(bookmarksKey);
-      let localBookmarks: Trend[] = [];
-      if (savedB) {
-        try {
-          localBookmarks = JSON.parse(savedB);
-        } catch {
-          localBookmarks = [];
+      if (memTrends.data?.trends && memTrends.data.trends.length > 0) {
+        if (!cancelled) {
+          setTrends(memTrends.data.trends);
+          setRecommendations(memTrends.data.recommendations || []);
+          setGeneratedAt(memTrends.data.generatedAt || '');
+          setMethodology(memTrends.data.methodology || '');
+        }
+      } else {
+        if (!cancelled && savedT) setTrends(JSON.parse(savedT));
+        if (!cancelled && savedR) setRecommendations(JSON.parse(savedR));
+        if (!cancelled) {
+          setGeneratedAt(localStorage.getItem(getUserStorageKey('hero_trends_generated_at', auth.userId)) || '');
+          setMethodology(localStorage.getItem(getUserStorageKey('hero_trends_methodology', auth.userId)) || '');
         }
       }
-      if (!cancelled && localBookmarks.length > 0) {
-        setSavedTrends(localBookmarks);
+
+      if (!memTrends.isFresh && (!savedT || cachedDate !== today || cachedVersion !== INTELLIGENCE_CACHE_VERSION)) {
+        void fetchTrends(false);
       }
+
+      const memBookmarks = getCachedResource<Trend[]>(auth.userId, 'trend_bookmarks', 'hero_bookmarks');
+      if (!cancelled && memBookmarks.data && memBookmarks.data.length > 0) {
+        setSavedTrends(memBookmarks.data);
+      }
+      if (memBookmarks.isFresh && memBookmarks.data) return;
 
       try {
         if (auth.accessToken) {
-          const response = await fetch('/api/trend-bookmarks', {
-            headers: { Authorization: `Bearer ${auth.accessToken}` },
+          const bookmarks = await fetchWithWorkspaceCache({
+            userId: auth.userId,
+            resource: 'trend_bookmarks',
+            localBaseKey: 'hero_bookmarks',
+            fetcher: async () => {
+              const response = await fetch('/api/trend-bookmarks', {
+                headers: { Authorization: `Bearer ${auth.accessToken}` },
+              });
+              const data = await response.json();
+              if (!response.ok || !data.success || !Array.isArray(data.bookmarks)) {
+                throw new Error('Failed to load bookmarks');
+              }
+              return data.bookmarks as Trend[];
+            },
           });
-          const data = await response.json();
-          if (!cancelled && response.ok && data.success && Array.isArray(data.bookmarks)) {
-            setSavedTrends(data.bookmarks as Trend[]);
-            localStorage.setItem(bookmarksKey, JSON.stringify(data.bookmarks));
+          if (!cancelled) {
+            setSavedTrends(bookmarks);
             return;
           }
         }
@@ -246,7 +290,7 @@ export default function TrendTracker() {
           </div>
           
           <button 
-            onClick={fetchTrends}
+            onClick={() => void fetchTrends(true)}
             disabled={loading}
             className="w-full sm:w-auto justify-center px-5 sm:px-6 py-2.5 sm:py-3 bg-zinc-900 text-white dark:bg-white dark:text-black rounded-xl font-bold text-xs tracking-tight flex items-center gap-2 transition-all shadow-xl hover:scale-102 active:scale-98 disabled:opacity-50 cursor-pointer"
           >

@@ -37,8 +37,8 @@ type ArticlePayload = {
 
 const FALLBACK_ARTICLE_TOOL = 'seo_article';
 
-function toArticleSummary(row: Record<string, unknown>) {
-  return {
+function toArticleSummary(row: Record<string, unknown>, summaryOnly = false) {
+  const base = {
     id: String(row.id),
     title: String(row.seo_title || 'Untitled Article'),
     keyword: String(row.keyword || ''),
@@ -47,6 +47,14 @@ function toArticleSummary(row: Record<string, unknown>) {
     wordCount: Number(row.word_count || 0),
     status: String(row.status || 'draft'),
     slug: String(row.slug || ''),
+  };
+
+  if (summaryOnly) {
+    return base;
+  }
+
+  return {
+    ...base,
     fullData: {
       data: {
         seo_title: row.seo_title,
@@ -73,12 +81,12 @@ function toArticleSummary(row: Record<string, unknown>) {
   };
 }
 
-function assetRowToArticleSummary(row: Record<string, unknown>) {
+function assetRowToArticleSummary(row: Record<string, unknown>, summaryOnly = false) {
   const result = (row.result || {}) as Record<string, unknown>;
   const fullData = (result.fullData || {}) as Record<string, unknown>;
   const data = (fullData.data || {}) as Record<string, unknown>;
   const inputs = (row.inputs || {}) as Record<string, unknown>;
-  return {
+  const base = {
     id: String(row.id),
     title: String(data.seo_title || row.title || 'Untitled Article'),
     keyword: String(inputs.keyword || fullData.keyword || ''),
@@ -87,6 +95,14 @@ function assetRowToArticleSummary(row: Record<string, unknown>) {
     wordCount: Number(data.word_count || inputs.wordCount || 0),
     status: String(inputs.status || 'draft'),
     slug: String(data.slug || inputs.slug || ''),
+  };
+
+  if (summaryOnly) {
+    return base;
+  }
+
+  return {
+    ...base,
     fullData: {
       data: {
         seo_title: data.seo_title,
@@ -136,11 +152,23 @@ export async function GET(request: Request) {
     return NextResponse.json({ success: false, error: 'Supabase is not configured.' }, { status: 503 });
   }
 
+  const { searchParams } = new URL(request.url);
+  const summaryOnly = searchParams.get('summary') === '1';
+  const articleColumns = summaryOnly
+    ? 'id,user_id,keyword,mode,mode_name,language,seo_title,slug,word_count,status,created_at'
+    : '*';
+  const fallbackColumns = summaryOnly
+    ? 'id,keyword,mode,mode_name,language,seo_title,slug,word_count,status,generation_settings,created_at'
+    : '*';
+  const assetColumns = summaryOnly
+    ? 'id,user_id,tool,title,language,inputs,created_at'
+    : '*';
+
   const isAdmin = auth.user?.user_metadata?.role === 'admin';
   const collected: ReturnType<typeof toArticleSummary>[] = [];
 
   // 1. Primary `articles` table — strictly isolated by user_id
-  let query = supabase.from('articles').select('*');
+  let query = supabase.from('articles').select(articleColumns);
   if (isAdmin) {
     query = query.or(
       `user_id.eq.${auth.userId},and(user_id.is.null,generation_settings->>owner_user_id.is.null)`
@@ -152,25 +180,33 @@ export async function GET(request: Request) {
   const primaryRes = await query.order('created_at', { ascending: false }).limit(100);
 
   if (!primaryRes.error && primaryRes.data) {
-    collected.push(...primaryRes.data.map(toArticleSummary));
+    collected.push(
+      ...(primaryRes.data as unknown as Record<string, unknown>[]).map((row) =>
+        toArticleSummary(row, summaryOnly)
+      )
+    );
   } else if (isMissingColumnError(primaryRes.error)) {
     // Unmigrated articles table without user_id column — filter strictly via generation_settings.owner_user_id
     const tagRes = await supabase
       .from('articles')
-      .select('*')
+      .select(fallbackColumns)
       .eq('generation_settings->>owner_user_id', auth.userId)
       .order('created_at', { ascending: false })
       .limit(100);
 
     if (!tagRes.error && tagRes.data) {
-      collected.push(...tagRes.data.map(toArticleSummary));
+      collected.push(
+        ...(tagRes.data as unknown as Record<string, unknown>[]).map((row) =>
+          toArticleSummary(row, summaryOnly)
+        )
+      );
     }
   }
 
   // 2. Resilient fallback articles stored in marketing_assets (when articles table had schema errors)
   const assetRes = await supabase
     .from('marketing_assets')
-    .select('*')
+    .select(assetColumns)
     .eq('user_id', auth.userId)
     .eq('tool', FALLBACK_ARTICLE_TOOL)
     .order('created_at', { ascending: false })
@@ -178,8 +214,8 @@ export async function GET(request: Request) {
 
   if (!assetRes.error && assetRes.data) {
     const existingIds = new Set(collected.map((a) => a.id));
-    for (const row of assetRes.data) {
-      const mapped = assetRowToArticleSummary(row as Record<string, unknown>);
+    for (const row of assetRes.data as unknown as Record<string, unknown>[]) {
+      const mapped = assetRowToArticleSummary(row, summaryOnly);
       if (!existingIds.has(mapped.id)) {
         collected.push(mapped);
       }

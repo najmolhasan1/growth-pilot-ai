@@ -48,7 +48,8 @@ import { useRouter } from 'next/navigation';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
-import { clearLegacyUserData } from '@/lib/user-storage';
+import { clearActiveUserMarker, clearLegacyUserData } from '@/lib/user-storage';
+import { clearWorkspaceMemoryCache } from '@/lib/workspace-cache';
 import ThemeToggle from '@/components/layout/ThemeToggle';
 import { useTheme } from './ThemeProvider';
 
@@ -301,21 +302,23 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
 
     if (!isSupabaseConfigured()) return;
     const supabase = getSupabaseBrowserClient();
-    
-    // Use refreshSession() to get fresh user_metadata (reflects admin plan/role changes instantly)
-    supabase.auth.refreshSession().then(({ data }) => {
-      const user = data?.session?.user;
-      if (!user) {
-        // Fallback to cached session
-        supabase.auth.getSession().then(({ data: cached }) => {
-          if (cached?.session?.user) {
-            applyUserMeta(cached.session.user, sandboxState);
-          }
-        });
-        return;
+
+    // Load cached session immediately (0ms) then keep synced via auth listener
+    supabase.auth.getSession().then(({ data }) => {
+      if (data?.session?.user) {
+        applyUserMeta(data.session.user, sandboxState);
       }
-      applyUserMeta(user, sandboxState);
     });
+
+    const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) {
+        applyUserMeta(session.user, sandboxState);
+      }
+    });
+
+    return () => {
+      authSub.subscription.unsubscribe();
+    };
 
     function applyUserMeta(user: any, sandboxState: boolean) {
       const meta = user.user_metadata;
@@ -356,10 +359,12 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
   }, [isSeoActive]);
 
   const logout = async () => {
+    clearActiveUserMarker();
+    clearWorkspaceMemoryCache();
+    clearLegacyUserData(null);
     if (isSupabaseConfigured()) {
       await getSupabaseBrowserClient().auth.signOut();
     }
-    clearLegacyUserData();
     router.push('/auth?next=/dashboard');
   };
 

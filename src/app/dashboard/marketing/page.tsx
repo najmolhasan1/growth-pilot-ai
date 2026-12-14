@@ -15,6 +15,12 @@ import {
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
 import { getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
 import { showDashboardWarning } from '@/lib/dashboard-warning';
+import {
+  fetchWithWorkspaceCache,
+  getCachedResource,
+  getSyncActiveUserId,
+  setCachedResource,
+} from '@/lib/workspace-cache';
 import { WorkspacePage, WorkspaceHeader, WorkspaceBody, Segmented, Panel, EmptyState, ui } from '@/components/workspace/ui';
 import {
   tools,
@@ -45,52 +51,63 @@ function MarketingHubContent() {
   useEffect(() => {
     let cancelled = false;
 
+    const syncUid = getSyncActiveUserId();
+    const syncProfile = getCachedResource<BrandProfile>(syncUid, 'brand_profile', STORAGE_KEY);
+    if (syncProfile.data) setBrandProfile(syncProfile.data);
+    const syncAssets = getCachedResource<SavedAsset[]>(syncUid, 'marketing_assets', ASSET_STORAGE_KEY);
+    if (syncAssets.data) setSavedAssets(syncAssets.data);
+
     async function loadCloudData() {
       const auth = await getClientAuthContext();
-      const profileKey = getUserStorageKey(STORAGE_KEY, auth.userId);
-      const assetKey = getUserStorageKey(ASSET_STORAGE_KEY, auth.userId);
+      const memProfile = getCachedResource<BrandProfile>(auth.userId, 'brand_profile', STORAGE_KEY);
+      const memAssets = getCachedResource<SavedAsset[]>(auth.userId, 'marketing_assets', ASSET_STORAGE_KEY);
 
-      const savedProfile = localStorage.getItem(profileKey);
-      try {
-        if (!cancelled && savedProfile) {
-          setBrandProfile(JSON.parse(savedProfile) as BrandProfile);
-        }
-      } catch {
-        localStorage.removeItem(profileKey);
-      }
-
-      try {
-        const localAssets = JSON.parse(localStorage.getItem(assetKey) || '[]') as SavedAsset[];
-        if (!cancelled) setSavedAssets(localAssets);
-      } catch {
-        localStorage.removeItem(assetKey);
-      }
+      if (!cancelled && memProfile.data) setBrandProfile(memProfile.data);
+      if (!cancelled && memAssets.data) setSavedAssets(memAssets.data);
 
       if (!isSupabaseConfigured() || !auth.accessToken) return;
+      if (memProfile.isFresh && memAssets.isFresh && memProfile.data && memAssets.data) return;
+
       try {
-        const [profileResponse, assetsResponse] = await Promise.all([
-          fetch('/api/brand-profile', { headers: { Authorization: `Bearer ${auth.accessToken}` } }),
-          fetch('/api/marketing-assets', { headers: { Authorization: `Bearer ${auth.accessToken}` } }),
+        const [profileRes, assetsRes] = await Promise.allSettled([
+          !memProfile.isFresh
+            ? fetchWithWorkspaceCache({
+                userId: auth.userId,
+                resource: 'brand_profile',
+                localBaseKey: STORAGE_KEY,
+                fetcher: async () => {
+                  const res = await fetch('/api/brand-profile', {
+                    headers: { Authorization: `Bearer ${auth.accessToken}` },
+                  });
+                  const json = await res.json();
+                  if (!res.ok || !json.success || !json.profile) throw new Error('skip');
+                  return json.profile as BrandProfile;
+                },
+              })
+            : Promise.resolve(memProfile.data),
+          !memAssets.isFresh
+            ? fetchWithWorkspaceCache({
+                userId: auth.userId,
+                resource: 'marketing_assets',
+                localBaseKey: ASSET_STORAGE_KEY,
+                fetcher: async () => {
+                  const res = await fetch('/api/marketing-assets', {
+                    headers: { Authorization: `Bearer ${auth.accessToken}` },
+                  });
+                  const json = await res.json();
+                  if (!res.ok || !json.success || !Array.isArray(json.assets)) throw new Error('skip');
+                  return json.assets as SavedAsset[];
+                },
+              })
+            : Promise.resolve(memAssets.data),
         ]);
 
         if (cancelled) return;
-
-        if (profileResponse.ok) {
-          const profilePayload = await profileResponse.json();
-          if (profilePayload.success && profilePayload.profile) {
-            const profile = profilePayload.profile as BrandProfile;
-            setBrandProfile(profile);
-            localStorage.setItem(profileKey, JSON.stringify(profile));
-          }
+        if (profileRes.status === 'fulfilled' && profileRes.value) {
+          setBrandProfile(profileRes.value);
         }
-
-        if (assetsResponse.ok) {
-          const assetsPayload = await assetsResponse.json();
-          if (assetsPayload.success && Array.isArray(assetsPayload.assets)) {
-            const assets = assetsPayload.assets as SavedAsset[];
-            setSavedAssets(assets);
-            localStorage.setItem(assetKey, JSON.stringify(assets));
-          }
+        if (assetsRes.status === 'fulfilled' && Array.isArray(assetsRes.value)) {
+          setSavedAssets(assetsRes.value);
         }
       } catch {
         showDashboardWarning({
@@ -112,10 +129,9 @@ function MarketingHubContent() {
 
   const deleteAsset = async (id: string) => {
     const auth = await getClientAuthContext();
-    const assetKey = getUserStorageKey(ASSET_STORAGE_KEY, auth.userId);
     const updated = savedAssets.filter(asset => asset.id !== id);
     setSavedAssets(updated);
-    localStorage.setItem(assetKey, JSON.stringify(updated));
+    setCachedResource(auth.userId, 'marketing_assets', updated, ASSET_STORAGE_KEY);
 
     try {
       if (!auth.accessToken || id.startsWith('local-')) return;

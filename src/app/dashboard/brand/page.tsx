@@ -29,6 +29,12 @@ import {
 } from 'lucide-react';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
 import { getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
+import {
+  fetchWithWorkspaceCache,
+  getCachedResource,
+  getSyncActiveUserId,
+  setCachedResource,
+} from '@/lib/workspace-cache';
 
 const STORAGE_KEY = 'marketing_brand_profile';
 
@@ -145,37 +151,55 @@ export default function BrandBrainPage() {
   useEffect(() => {
     let cancelled = false;
 
+    const syncUid = getSyncActiveUserId();
+    const syncCached = getCachedResource<Partial<BrandProfile>>(syncUid, 'brand_profile', STORAGE_KEY);
+    if (syncCached.data) {
+      setProfile({ ...defaultProfile, ...syncCached.data });
+      if (syncCached.data.rawBusinessDescription) {
+        setRawInput(syncCached.data.rawBusinessDescription);
+      }
+      if (syncCached.isFresh) setSyncStatus('cloud');
+    }
+
     async function loadCloudProfile() {
       const auth = await getClientAuthContext();
-      const userStorageKey = getUserStorageKey(STORAGE_KEY, auth.userId);
-      const savedProfile = localStorage.getItem(userStorageKey);
-
-      try {
-        if (!cancelled && savedProfile) {
-          const parsed = JSON.parse(savedProfile) as Partial<BrandProfile>;
-          setProfile({ ...defaultProfile, ...parsed });
-          if (parsed.rawBusinessDescription) {
-            setRawInput(parsed.rawBusinessDescription);
-          }
+      const mem = getCachedResource<Partial<BrandProfile>>(auth.userId, 'brand_profile', STORAGE_KEY);
+      if (!cancelled && mem.data) {
+        setProfile({ ...defaultProfile, ...mem.data });
+        if (mem.data.rawBusinessDescription) {
+          setRawInput(mem.data.rawBusinessDescription);
         }
-      } catch {
-        localStorage.removeItem(userStorageKey);
+      }
+      if (mem.isFresh && mem.data) {
+        if (!cancelled) setSyncStatus('cloud');
+        return;
       }
 
       if (!isSupabaseConfigured() || !auth.accessToken) return;
       try {
-        const response = await fetch('/api/brand-profile', {
-          headers: { Authorization: `Bearer ${auth.accessToken}` },
+        const remote = await fetchWithWorkspaceCache({
+          userId: auth.userId,
+          resource: 'brand_profile',
+          localBaseKey: STORAGE_KEY,
+          fetcher: async () => {
+            const response = await fetch('/api/brand-profile', {
+              headers: { Authorization: `Bearer ${auth.accessToken}` },
+            });
+            const payload = await response.json();
+            if (!response.ok || !payload.success || !payload.profile) {
+              throw new Error('No cloud profile');
+            }
+            return payload.profile as Partial<BrandProfile>;
+          },
         });
-        const payload = await response.json();
-        if (cancelled || !response.ok || !payload.success || !payload.profile) return;
+        if (cancelled || !remote) return;
 
-        const cloudProfile = { ...defaultProfile, ...payload.profile as Partial<BrandProfile> };
+        const cloudProfile = { ...defaultProfile, ...remote };
         setProfile(cloudProfile);
         if (cloudProfile.rawBusinessDescription) {
           setRawInput(cloudProfile.rawBusinessDescription);
         }
-        localStorage.setItem(userStorageKey, JSON.stringify(cloudProfile));
+        setCachedResource(auth.userId, 'brand_profile', cloudProfile, STORAGE_KEY);
         setSyncStatus('cloud');
       } catch {
         if (!cancelled) setSyncStatus('local');
@@ -486,7 +510,7 @@ export default function BrandBrainPage() {
       rawBusinessDescription: rawInput,
     };
     const auth = await getClientAuthContext();
-    localStorage.setItem(getUserStorageKey(STORAGE_KEY, auth.userId), JSON.stringify(profileToSave));
+    setCachedResource(auth.userId, 'brand_profile', profileToSave, STORAGE_KEY);
     setSaved(true);
     setSyncStatus('local');
 

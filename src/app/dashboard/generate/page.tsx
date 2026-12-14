@@ -13,6 +13,7 @@ import { fetchSystemConfig } from '@/lib/admin-config';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
 import { getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
 import { showDashboardWarning } from '@/lib/dashboard-warning';
+import { setCachedResource } from '@/lib/workspace-cache';
 
 const modeVisuals: Record<WritingModeId, { icon: typeof Target; color: string; border: string }> = {
   'fully-optimized': { icon: Target, color: 'from-blue-500 to-cyan-500', border: 'border-blue-500/40' },
@@ -89,18 +90,12 @@ function GenerateContent() {
     setError('');
     setLoading(true);
 
-    // Enforce 7-day trial limit (dynamic config — synced from Admin Panel)
+    // Enforce 7-day trial limit using instant cached session (AuthGate refreshes metadata in background)
     let isPlus = false;
     try {
-      // refreshSession() fetches fresh user_metadata from server (reflects admin changes instantly)
-      const { data } = await getSupabaseBrowserClient().auth.refreshSession();
+      const { data } = await getSupabaseBrowserClient().auth.getSession();
       isPlus = data.session?.user?.user_metadata?.plan === 'Plus';
-    } catch {
-      try {
-        const { data } = await getSupabaseBrowserClient().auth.getUser();
-        isPlus = data.user?.user_metadata?.plan === 'Plus';
-      } catch { /* ignore */ }
-    }
+    } catch { /* ignore */ }
 
     if (!isPlus) {
       let monthWords = 0;
@@ -266,7 +261,9 @@ function GenerateContent() {
         });
       }
 
-      localStorage.setItem(saveStorageKey, JSON.stringify([newArticle, ...savedArticles]));
+      const updatedList = [newArticle, ...savedArticles];
+      localStorage.setItem(saveStorageKey, JSON.stringify(updatedList));
+      setCachedResource(saveUserId, 'articles', updatedList, 'generated_articles');
       router.push(`/dashboard/generate/result?id=${articleId}`);
     } catch {
       setError('Network error. Please check your connection.');

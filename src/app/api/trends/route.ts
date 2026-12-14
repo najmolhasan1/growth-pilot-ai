@@ -148,10 +148,32 @@ function starterIdea(category: string, starter: { title: string; keyword: string
   };
 }
 
+const SERVER_TRENDS_TTL_MS = 15 * 60_000;
+let cachedTrendsPayload: Record<string, unknown> | null = null;
+let cachedTrendsAt = 0;
+let inflightTrendsBuild: Promise<Record<string, unknown>> | null = null;
+
 export async function GET(req: Request) {
   try {
     const limited = enforceRateLimit(req, 'trends', 15, 60_000);
     if (limited) return limited;
+
+    const { searchParams } = new URL(req.url);
+    const forceRefresh = searchParams.get('refresh') === '1';
+
+    if (!forceRefresh && cachedTrendsPayload && Date.now() - cachedTrendsAt < SERVER_TRENDS_TTL_MS) {
+      return NextResponse.json(cachedTrendsPayload, {
+        headers: { 'Cache-Control': 'private, max-age=120, stale-while-revalidate=600' },
+      });
+    }
+
+    if (!forceRefresh && inflightTrendsBuild) {
+      const shared = await inflightTrendsBuild;
+      return NextResponse.json(shared);
+    }
+
+    const buildPromise = (async () => {
+      const parserResult = await (async () => {
 
     const itemsByFeed = await Promise.all(FEEDS.map(async source => {
       try {
@@ -373,7 +395,7 @@ Return ONLY JSON:
     categoryIdeas.map(fallbackRecommendation).forEach(addPick);
     recommendations = balancedRecommendations.slice(0, 10);
 
-    return NextResponse.json({
+    return {
       success: true,
       generatedAt: new Date().toISOString(),
       provider: process.env.OPENROUTER_API_KEY ? 'OpenRouter' : 'Curated feeds',
@@ -381,8 +403,32 @@ Return ONLY JSON:
       methodology: 'Ranked by freshness, niche relevance, source strength and learner search-intent potential. Demand scores are editorial signals, not measured keyword volume.',
       trends: categoryIdeas,
       recommendations,
+    };
+    })();
+
+    return parserResult;
+    })();
+
+    if (!forceRefresh) {
+      inflightTrendsBuild = buildPromise;
+    }
+
+    const resultPayload = await buildPromise.finally(() => {
+      if (inflightTrendsBuild === buildPromise) {
+        inflightTrendsBuild = null;
+      }
+    });
+
+    cachedTrendsPayload = resultPayload;
+    cachedTrendsAt = Date.now();
+
+    return NextResponse.json(resultPayload, {
+      headers: { 'Cache-Control': 'private, max-age=120, stale-while-revalidate=600' },
     });
   } catch {
+    if (cachedTrendsPayload) {
+      return NextResponse.json(cachedTrendsPayload);
+    }
     return NextResponse.json({ success: false, error: 'Unable to refresh content intelligence.' }, { status: 500 });
   }
 }

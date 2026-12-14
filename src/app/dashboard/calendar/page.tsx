@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
 import { fetchWorkspaceData, getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
+import { fetchWithWorkspaceCache, getCachedResource, getSyncActiveUserId } from '@/lib/workspace-cache';
 
 interface ScheduledPost {
   id: string;
@@ -24,23 +25,33 @@ export default function ContentCalendar() {
 
   useEffect(() => {
     let cancelled = false;
+
+    const syncUid = getSyncActiveUserId();
+    const syncSchedule = getCachedResource<ScheduledPost[]>(syncUid, 'content_schedule', 'content_schedule');
+    if (syncSchedule.data && syncSchedule.data.length > 0) {
+      setScheduledPosts(syncSchedule.data);
+    }
+
     async function loadSchedule() {
       const auth = await getClientAuthContext();
-      const scheduleKey = getUserStorageKey('content_schedule', auth.userId);
-      const saved = localStorage.getItem(scheduleKey);
-      if (!cancelled && saved) {
-        try {
-          setScheduledPosts(JSON.parse(saved));
-        } catch {
-          // ignore parse errors
-        }
+      const mem = getCachedResource<ScheduledPost[]>(auth.userId, 'content_schedule', 'content_schedule');
+      if (!cancelled && mem.data) {
+        setScheduledPosts(mem.data);
       }
+      if (mem.isFresh && mem.data) return;
 
       if (auth.accessToken) {
-        const cloud = await fetchWorkspaceData<ScheduledPost[]>('content_schedule', auth.accessToken);
+        const cloud = await fetchWithWorkspaceCache({
+          userId: auth.userId,
+          resource: 'content_schedule',
+          localBaseKey: 'content_schedule',
+          fetcher: async () => {
+            const res = await fetchWorkspaceData<ScheduledPost[]>('content_schedule', auth.accessToken);
+            return Array.isArray(res) ? res : [];
+          },
+        });
         if (!cancelled && Array.isArray(cloud)) {
           setScheduledPosts(cloud);
-          localStorage.setItem(scheduleKey, JSON.stringify(cloud));
         }
       }
     }

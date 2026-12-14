@@ -153,6 +153,7 @@ function AuthContent() {
 
         if (signUpError) throw signUpError;
         if (data.session) {
+          localStorage.setItem('gp_active_workspace_user_id', data.session.user.id);
           goNext();
           return;
         }
@@ -164,6 +165,7 @@ function AuthContent() {
         if (!sessionData.session) {
           throw new Error('Login succeeded, but the browser session was not saved. Please allow cookies and try again.');
         }
+        localStorage.setItem('gp_active_workspace_user_id', sessionData.session.user.id);
         goNext();
       }
     } catch (authError) {

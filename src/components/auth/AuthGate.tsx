@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Loader2, KeyRound, Sparkles, AlertTriangle, ArrowRight, ShieldCheck, CreditCard, Smartphone, Lock, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
 import { clearActiveUserMarker, clearLegacyUserData } from '@/lib/user-storage';
+import { clearWorkspaceMemoryCache, prefetchUserWorkspace } from '@/lib/workspace-cache';
 
 export default function AuthGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -138,54 +139,66 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       }
     };
 
-    // Use refreshSession() instead of getSession() so that admin-side
-    // user_metadata updates (plan/role) are picked up immediately.
-    supabase.auth.refreshSession().then(({ data, error }) => {
+    // Hydrate from cached session immediately (0ms wait) so workspace renders on first frame.
+    // Revalidate metadata quietly in background without blocking UI or re-running per route click.
+    let initializedReady = false;
+
+    const activateSession = (nextSession: any) => {
+      clearLegacyUserData(nextSession.user.id);
+      setSession(nextSession);
+      checkTrial(nextSession.user);
+      if (!initializedReady) {
+        initializedReady = true;
+        setReady(true);
+      }
+      if (nextSession.access_token) {
+        prefetchUserWorkspace(nextSession.user.id, nextSession.access_token);
+      }
+    };
+
+    supabase.auth.getSession().then(({ data: cached }) => {
       if (!mounted) return;
-      // If refresh fails (e.g., no network), fall back to cached session
-      const session = data?.session;
-      if (!session) {
-        // Try cached session as fallback
-        supabase.auth.getSession().then(({ data: cached }) => {
-          if (!mounted) return;
-          if (!cached.session) {
-            clearActiveUserMarker();
-            clearLegacyUserData(null);
-            router.replace(`/auth?next=${encodeURIComponent(pathname || '/dashboard')}`);
-            return;
-          }
-          clearLegacyUserData(cached.session.user.id);
-          setSession(cached.session);
-          checkTrial(cached.session.user);
-          setReady(true);
+      if (cached?.session) {
+        activateSession(cached.session);
+        // Non-blocking background refresh to pick up any admin plan/role updates
+        void supabase.auth.refreshSession().then(({ data: refreshed }) => {
+          if (!mounted || !refreshed?.session) return;
+          activateSession(refreshed.session);
         });
         return;
       }
 
-      clearLegacyUserData(session.user.id);
-      setSession(session);
-      checkTrial(session.user);
-      setReady(true); // set ready to show content or blocker
+      // No local session cached; try server session refresh once
+      supabase.auth.refreshSession().then(({ data: refreshed }) => {
+        if (!mounted) return;
+        if (!refreshed?.session) {
+          clearActiveUserMarker();
+          clearWorkspaceMemoryCache();
+          clearLegacyUserData(null);
+          router.replace(`/auth?next=${encodeURIComponent(window.location.pathname || '/dashboard')}`);
+          return;
+        }
+        activateSession(refreshed.session);
+      });
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (!mounted) return;
-      if (!session) {
+      if (!nextSession) {
         clearActiveUserMarker();
+        clearWorkspaceMemoryCache();
         clearLegacyUserData(null);
-        router.replace(`/auth?next=${encodeURIComponent(pathname || '/dashboard')}`);
+        router.replace(`/auth?next=${encodeURIComponent(window.location.pathname || '/dashboard')}`);
         return;
       }
-      clearLegacyUserData(session.user.id);
-      setSession(session);
-      checkTrial(session.user);
+      activateSession(nextSession);
     });
 
     return () => {
       mounted = false;
       listener.subscription.unsubscribe();
     };
-  }, [pathname, router, supabaseConfigured]);
+  }, [router, supabaseConfigured]);
 
   const handleActivateKey = async (e: React.FormEvent) => {
     e.preventDefault();

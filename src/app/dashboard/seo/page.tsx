@@ -26,6 +26,12 @@ import {
   migrateLegacyArticlesIfAdmin,
 } from '@/lib/user-storage';
 import { showDashboardWarning } from '@/lib/dashboard-warning';
+import {
+  fetchWithWorkspaceCache,
+  getCachedResource,
+  getSyncActiveUserId,
+  setCachedResource,
+} from '@/lib/workspace-cache';
 
 interface TrendSummary {
   title: string;
@@ -77,46 +83,68 @@ export default function DashboardPage() {
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem('trial_seo_word_limit');
       if (stored) setWordLimit(parseInt(stored, 10));
+
+      // Instant 0ms synchronous cache hydration BEFORE any async call
+      const syncUid = getSyncActiveUserId();
+      const cachedArts = getCachedResource<StoredArticleSummary[]>(syncUid, 'articles', 'generated_articles');
+      if (cachedArts.data && cachedArts.data.length > 0) {
+        setArticles(cachedArts.data);
+        setLoadingArticles(false);
+      }
+
+      const cachedTrendPack = getCachedResource<{ trends?: TrendSummary[]; recommendations?: TrendSummary[] }>(
+        syncUid,
+        'trends'
+      );
+      if (cachedTrendPack.data?.trends && cachedTrendPack.data.trends.length > 0) {
+        setTrends(cachedTrendPack.data.trends);
+        setRecommendations(cachedTrendPack.data.recommendations || []);
+        setLoadingTrends(false);
+      } else {
+        const localT = localStorage.getItem(getUserStorageKey('hero_trends', syncUid));
+        const localR = localStorage.getItem(getUserStorageKey('hero_recommendations', syncUid));
+        if (localT) {
+          try {
+            const parsedT = JSON.parse(localT) as TrendSummary[];
+            if (parsedT.length > 0) {
+              setTrends(parsedT);
+              if (localR) setRecommendations(JSON.parse(localR) as TrendSummary[]);
+              setLoadingTrends(false);
+            }
+          } catch {}
+        }
+      }
     }
 
     async function initializeDashboard() {
-      let currentUserId: string | null = null;
-      let token: string | undefined = undefined;
+      const auth = isSupabaseConfigured()
+        ? await getClientAuthContext()
+        : { userId: null, accessToken: null, email: null, isAdmin: false };
+
+      let currentUserId: string | null = auth.userId;
+      const token = auth.accessToken || undefined;
 
       if (isSupabaseConfigured()) {
-        const ctx = await getClientAuthContext();
-        currentUserId = ctx.userId;
-        token = ctx.accessToken || undefined;
-
-        try {
-          const { data } = await getSupabaseBrowserClient().auth.getUser();
-          const user = data.user;
+        if (auth.userId) {
+          setActiveUserId(auth.userId);
+          clearLegacyUserData(auth.userId);
+          migrateLegacyArticlesIfAdmin(auth.userId, auth.isAdmin);
+          setUserName(auth.email?.split('@')[0] || 'User');
+        }
+        // Get full metadata (display name & plan) from cached session cleanly in parallel without blocking APIs
+        void getSupabaseBrowserClient().auth.getSession().then(({ data }) => {
+          const user = data?.session?.user;
           if (!cancelled && user) {
             currentUserId = user.id;
             setActiveUserId(user.id);
-            clearLegacyUserData(user.id);
             const metaName = user.user_metadata?.name || user.user_metadata?.full_name;
             const emailName = user.email?.split('@')[0];
             setUserName(String(metaName || emailName || 'User'));
             setIsPlus(user.user_metadata?.plan === 'Plus');
-
-            const isAdmin = user.user_metadata?.role === 'admin';
-            migrateLegacyArticlesIfAdmin(user.id, isAdmin);
-          } else if (!cancelled && ctx.userId) {
-            setActiveUserId(ctx.userId);
-            clearLegacyUserData(ctx.userId);
-            setUserName(ctx.email?.split('@')[0] || 'User');
           }
-        } catch {
-          if (!cancelled && ctx.userId) {
-            setActiveUserId(ctx.userId);
-            setUserName(ctx.email?.split('@')[0] || 'User');
-          } else if (!cancelled) {
-            setUserName('User');
-          }
-        }
-      } else {
-        if (!cancelled) setUserName('User');
+        });
+      } else if (!cancelled) {
+        setUserName('User');
       }
 
       const userStorageKey = getUserStorageKey('generated_articles', currentUserId);
@@ -129,65 +157,82 @@ export default function DashboardPage() {
 
       if (!cancelled && localSaved.length > 0) {
         setArticles(localSaved);
+        setLoadingArticles(false);
       }
 
-      // Load user-scoped articles from server and safely preserve/re-sync unsaved local drafts
-      setLoadingArticles(true);
+      // Skip network refetch if in-memory cache is still fresh (< 45s) and no pending drafts
+      const memArts = getCachedResource<StoredArticleSummary[]>(currentUserId, 'articles');
+      const hasPendingDraft = localSaved.some((a) => a._localPending);
+      if (memArts.isFresh && memArts.data && !hasPendingDraft) {
+        if (!cancelled) {
+          setArticles(memArts.data);
+          setLoadingArticles(false);
+        }
+        return;
+      }
+
       try {
         if (token) {
-          const response = await fetch('/api/articles', {
-            headers: { Authorization: `Bearer ${token}` },
+          const cloudList = await fetchWithWorkspaceCache({
+            userId: currentUserId,
+            resource: 'articles',
+            localBaseKey: 'generated_articles',
+            fetcher: async () => {
+              const response = await fetch('/api/articles?summary=1', {
+                headers: { Authorization: `Bearer ${token}` },
+              });
+              const data = await response.json();
+              if (!response.ok || !data.success || !Array.isArray(data.articles)) {
+                throw new Error('Failed to load articles');
+              }
+              return data.articles as Array<
+                StoredArticleSummary & { _localPending?: boolean; fullData?: unknown }
+              >;
+            },
           });
-          const data = await response.json();
-          if (!cancelled && response.ok && data.success && Array.isArray(data.articles)) {
-            const cloudList = data.articles as Array<
-              StoredArticleSummary & { _localPending?: boolean; fullData?: unknown }
-            >;
-            const cloudIds = new Set(cloudList.map((a) => a.id));
-            const cloudTitles = new Set(cloudList.map((a) => `${a.title}::${a.wordCount || 0}`));
 
-            // Sync any unsynced local articles up to the database automatically
-            const pendingLocal = localSaved.filter(
-              (localItem) =>
-                !cloudIds.has(localItem.id) &&
-                !cloudTitles.has(`${localItem.title}::${localItem.wordCount || 0}`) &&
-                (localItem._localPending || !/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(localItem.id))
-            );
+          if (cancelled) return;
+          const cloudIds = new Set(cloudList.map((a) => a.id));
+          const cloudTitles = new Set(cloudList.map((a) => `${a.title}::${a.wordCount || 0}`));
 
-            const promoted: typeof cloudList = [];
-            for (const draft of pendingLocal) {
-              if (draft.fullData) {
-                try {
-                  const syncRes = await fetch('/api/articles', {
-                    method: 'POST',
-                    headers: {
-                      'Content-Type': 'application/json',
-                      Authorization: `Bearer ${token}`,
-                    },
-                    body: JSON.stringify(draft),
-                  });
-                  const syncPayload = await syncRes.json();
-                  if (syncRes.ok && syncPayload.success && syncPayload.article) {
-                    promoted.push(syncPayload.article);
-                    continue;
-                  }
-                } catch {
-                  // Keep local pending draft if upload still fails
+          const pendingLocal = localSaved.filter(
+            (localItem) =>
+              !cloudIds.has(localItem.id) &&
+              !cloudTitles.has(`${localItem.title}::${localItem.wordCount || 0}`) &&
+              (localItem._localPending || !/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(localItem.id))
+          );
+
+          const promoted: typeof cloudList = [];
+          for (const draft of pendingLocal) {
+            if (draft.fullData) {
+              try {
+                const syncRes = await fetch('/api/articles', {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`,
+                  },
+                  body: JSON.stringify(draft),
+                });
+                const syncPayload = await syncRes.json();
+                if (syncRes.ok && syncPayload.success && syncPayload.article) {
+                  promoted.push(syncPayload.article);
+                  continue;
                 }
-              }
-              promoted.push(draft);
-            }
-
-            const merged = [...promoted, ...cloudList];
-            const deduped = Array.from(new Map(merged.map((item) => [item.id, item])).values());
-            if (!cancelled) {
-              setArticles(deduped);
-              if (typeof window !== 'undefined') {
-                localStorage.setItem(userStorageKey, JSON.stringify(deduped));
+              } catch {
+                // Keep local pending draft if upload still fails
               }
             }
-            return;
+            promoted.push(draft);
           }
+
+          const merged = [...promoted, ...cloudList];
+          const deduped = Array.from(new Map(merged.map((item) => [item.id, item])).values());
+          if (!cancelled) {
+            setArticles(deduped);
+            setCachedResource(currentUserId, 'articles', deduped, 'generated_articles');
+          }
+          return;
         }
       } catch {
         showDashboardWarning({
@@ -214,13 +259,42 @@ export default function DashboardPage() {
       const trendsKey = getUserStorageKey('hero_trends', ctx.userId);
       const recsKey = getUserStorageKey('hero_recommendations', ctx.userId);
 
-      setLoadingTrends(true);
+      const memTrends = getCachedResource<{ trends?: TrendSummary[]; recommendations?: TrendSummary[] }>(
+        ctx.userId,
+        'trends',
+        undefined,
+        10 * 60_000
+      );
+      if (memTrends.isFresh && memTrends.data?.trends && memTrends.data.trends.length > 0) {
+        if (!cancelled) {
+          setTrends(memTrends.data.trends);
+          setRecommendations(memTrends.data.recommendations || []);
+          setLoadingTrends(false);
+        }
+        return;
+      }
+
       try {
-        const response = await fetch('/api/trends');
-        const data = await response.json();
-        if (!cancelled && response.ok && data.success) {
-          setTrends(Array.isArray(data.trends) ? data.trends : []);
-          setRecommendations(Array.isArray(data.recommendations) ? data.recommendations : []);
+        const pack = await fetchWithWorkspaceCache({
+          userId: ctx.userId,
+          resource: 'trends',
+          fetcher: async () => {
+            const response = await fetch('/api/trends');
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error('Trends fetch failed');
+            return {
+              trends: Array.isArray(data.trends) ? (data.trends as TrendSummary[]) : [],
+              recommendations: Array.isArray(data.recommendations) ? (data.recommendations as TrendSummary[]) : [],
+            };
+          },
+        });
+        if (!cancelled) {
+          setTrends(pack.trends || []);
+          setRecommendations(pack.recommendations || []);
+          try {
+            localStorage.setItem(trendsKey, JSON.stringify(pack.trends || []));
+            localStorage.setItem(recsKey, JSON.stringify(pack.recommendations || []));
+          } catch {}
           return;
         }
       } catch {
@@ -242,8 +316,8 @@ export default function DashboardPage() {
       }
     }
 
-    initializeDashboard();
-    loadTrends();
+    void initializeDashboard();
+    void loadTrends();
 
     return () => {
       cancelled = true;
@@ -275,10 +349,11 @@ export default function DashboardPage() {
     event.stopPropagation();
     if (!id || !confirm('Are you sure you want to permanently delete this report?')) return;
 
-    setArticles(current => current.filter(article => article.id !== id));
-    const storageKey = getUserStorageKey('generated_articles', activeUserId);
-    const localArticles = JSON.parse(localStorage.getItem(storageKey) || '[]') as StoredArticleSummary[];
-    localStorage.setItem(storageKey, JSON.stringify(localArticles.filter(article => article.id !== id)));
+    setArticles(current => {
+      const next = current.filter(article => article.id !== id);
+      setCachedResource(activeUserId, 'articles', next, 'generated_articles');
+      return next;
+    });
 
     try {
       let token: string | undefined = undefined;

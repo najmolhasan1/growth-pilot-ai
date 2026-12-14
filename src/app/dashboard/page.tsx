@@ -229,7 +229,7 @@ export default function DashboardPage() {
     async function loadUser() {
       if (!isSupabaseConfigured()) return;
       try {
-        const { data } = await getSupabaseBrowserClient().auth.refreshSession();
+        const { data } = await getSupabaseBrowserClient().auth.getSession();
         const user = data.session?.user;
         if (user) {
           const metaName = user.user_metadata?.name || user.user_metadata?.full_name;
@@ -237,14 +237,7 @@ export default function DashboardPage() {
           setUserName(String(metaName || emailName || 'User'));
         }
       } catch {
-        try {
-          const { data } = await getSupabaseBrowserClient().auth.getUser();
-          const metaName = data.user?.user_metadata?.name || data.user?.user_metadata?.full_name;
-          const emailName = data.user?.email?.split('@')[0];
-          setUserName(String(metaName || emailName || 'User'));
-        } catch {
-          setUserName('User');
-        }
+        setUserName('User');
       }
     }
     loadUser();
