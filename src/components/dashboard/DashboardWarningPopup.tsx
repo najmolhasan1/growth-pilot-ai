@@ -7,7 +7,6 @@ import {
   ArrowRight,
   Info,
   ShieldAlert,
-  Sparkles,
   X,
 } from 'lucide-react';
 import {
@@ -48,25 +47,19 @@ export default function DashboardWarningPopup() {
   const palette =
     severity === 'error'
       ? {
-          badge: 'bg-rose-500/12 border-rose-500/25 text-rose-600 dark:text-rose-400',
           iconWrap: 'bg-rose-500/12 border-rose-500/25 text-rose-500',
           accentBar: 'from-rose-500 via-red-500 to-orange-500',
-          label: 'Action Required',
           Icon: ShieldAlert,
         }
       : severity === 'info'
         ? {
-            badge: 'bg-orange-500/12 border-orange-500/25 text-[#d93818] dark:text-[#FF7A45]',
             iconWrap: 'bg-orange-500/12 border-orange-500/25 text-[#FF5533]',
             accentBar: 'from-[#FF473A] via-[#FF622E] to-[#FF8526]',
-            label: 'Workspace Notice',
             Icon: Info,
           }
         : {
-            badge: 'bg-amber-500/12 border-amber-500/25 text-amber-700 dark:text-amber-300',
             iconWrap: 'bg-amber-500/12 border-amber-500/25 text-amber-500',
             accentBar: 'from-amber-500 via-orange-500 to-[#FF5533]',
-            label: 'Workspace Warning',
             Icon: AlertTriangle,
           };
 
@@ -85,7 +78,7 @@ export default function DashboardWarningPopup() {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/55 dark:bg-black/75 backdrop-blur-sm animate-in fade-in duration-150"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/55 dark:bg-black/75 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="dashboard-warning-title"
@@ -95,25 +88,17 @@ export default function DashboardWarningPopup() {
         className="relative w-full max-w-md overflow-hidden rounded-3xl border border-border bg-card text-foreground shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top gradient bar */}
         <div className={`h-1.5 w-full bg-gradient-to-r ${palette.accentBar}`} />
 
         <div className="p-6 sm:p-7 space-y-5">
-          {/* Header */}
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className={`w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 ${palette.iconWrap}`}>
-                <StatusIcon size={20} />
+              <div className={`w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 ${palette.iconWrap}`}>
+                <StatusIcon size={19} />
               </div>
-              <div>
-                <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${palette.badge}`}>
-                  <Sparkles size={10} />
-                  {palette.label}
-                </span>
-                <h3 id="dashboard-warning-title" className="text-base sm:text-lg font-black text-foreground mt-1.5 leading-snug">
-                  {warning.title}
-                </h3>
-              </div>
+              <h3 id="dashboard-warning-title" className="text-base sm:text-lg font-black text-foreground leading-snug">
+                {warning.title}
+              </h3>
             </div>
 
             <button
@@ -126,20 +111,10 @@ export default function DashboardWarningPopup() {
             </button>
           </div>
 
-          {/* Human-readable message */}
           <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
             {warning.message}
           </p>
 
-          {/* Recommended next-step hint */}
-          {warning.hint && (
-            <div className="rounded-2xl border border-border bg-muted/50 px-4 py-3 text-xs text-foreground/85 leading-relaxed">
-              <span className="font-bold text-[#FF5533] mr-1.5">Recommended action:</span>
-              {warning.hint}
-            </div>
-          )}
-
-          {/* Action buttons & links */}
           <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
             <button
               type="button"

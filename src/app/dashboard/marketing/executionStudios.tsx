@@ -35,6 +35,7 @@ import {
   saveWorkspaceData,
 } from '@/lib/user-storage';
 import { showDashboardWarning } from '@/lib/dashboard-warning';
+import { getSyncActiveUserId } from '@/lib/workspace-cache';
 import { copyTextSafely } from '@/lib/clipboard';
 
 // ==========================================
@@ -1994,27 +1995,39 @@ export function ProductCopyStudio({
 
   // Direct Push to WordPress / WooCommerce
   const pushToWordPress = async () => {
+    const syncUid = getSyncActiveUserId();
+    const wpConfig = localStorage.getItem(getUserStorageKey('growthpilot_wp_credentials', syncUid));
+    let parsed: Record<string, string> | null = null;
+    if (wpConfig) {
+      try {
+        parsed = JSON.parse(wpConfig);
+      } catch {}
+    }
+
+    if (!parsed) {
+      const wpUrl = sessionStorage.getItem(getUserStorageKey('wp_url', syncUid));
+      const wpUser = sessionStorage.getItem(getUserStorageKey('wp_user', syncUid));
+      const wpPass = sessionStorage.getItem(getUserStorageKey('wp_pass', syncUid));
+      if (wpUrl && wpUser && wpPass) {
+        parsed = { url: wpUrl, username: wpUser, password: wpPass };
+      }
+    }
+
+    if (!parsed) {
+      showDashboardWarning({
+        title: 'WordPress Credentials Missing',
+        message: 'Connect your WordPress site and Application Password before pushing product copy directly.',
+        severity: 'warning',
+        actions: [
+          { label: 'Open WordPress Integration', href: '/dashboard/wordpress', variant: 'primary' },
+        ],
+      });
+      return;
+    }
+
     setWpSyncing(true);
     setWpStatus(null);
     try {
-      const auth = await getClientAuthContext();
-      // Check user-scoped WP credentials
-      const wpConfig = localStorage.getItem(getUserStorageKey('growthpilot_wp_credentials', auth.userId));
-      let parsed: Record<string, string> | null = wpConfig ? JSON.parse(wpConfig) : null;
-      if (!parsed && auth.accessToken) {
-        parsed = await fetchWorkspaceData<Record<string, string>>('wordpress_config', auth.accessToken);
-      }
-      if (!parsed) {
-        showDashboardWarning({
-          title: 'WordPress Credentials Missing',
-          message: 'Connect your WordPress site and Application Password before pushing product copy directly.',
-          severity: 'warning',
-          actions: [
-            { label: 'Open WordPress Integration', href: '/dashboard/wordpress', variant: 'primary' },
-          ],
-        });
-        throw new Error('No WordPress credentials found. Please configure WordPress under Dashboard > WordPress first.');
-      }
 
       const res = await fetch('/api/wordpress/publish', {
         method: 'POST',

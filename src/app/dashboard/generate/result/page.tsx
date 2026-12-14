@@ -20,6 +20,7 @@ import {
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase';
 import { fetchWorkspaceData, getClientAuthContext, getUserStorageKey } from '@/lib/user-storage';
 import { showDashboardWarning } from '@/lib/dashboard-warning';
+import { getSyncActiveUserId } from '@/lib/workspace-cache';
 
 interface SeoAudit {
   title_has_keyword: boolean;
@@ -202,6 +203,21 @@ export default function ResultPage() {
 
     loadArticle();
 
+    // Silently warm WordPress credentials if saved in cloud so clicking Publish is 0ms instant
+    void getClientAuthContext().then((auth) => {
+      if (!auth.accessToken || sessionStorage.getItem(getUserStorageKey('wp_url', auth.userId))) return;
+      void fetchWorkspaceData<{ url?: string; username?: string; appPassword?: string }>(
+        'wordpress_config',
+        auth.accessToken
+      ).then((cloudWp) => {
+        if (!cancelled && cloudWp?.url && cloudWp?.username && cloudWp?.appPassword) {
+          sessionStorage.setItem(getUserStorageKey('wp_url', auth.userId), cloudWp.url);
+          sessionStorage.setItem(getUserStorageKey('wp_user', auth.userId), cloudWp.username);
+          sessionStorage.setItem(getUserStorageKey('wp_pass', auth.userId), cloudWp.appPassword);
+        }
+      });
+    });
+
     return () => {
       cancelled = true;
     };
@@ -210,23 +226,20 @@ export default function ResultPage() {
   const handlePublish = async () => {
     if (!result) return;
 
-    const auth = await getClientAuthContext();
-    let wpUrl = sessionStorage.getItem(getUserStorageKey('wp_url', auth.userId)) || '';
-    let wpUser = sessionStorage.getItem(getUserStorageKey('wp_user', auth.userId)) || '';
-    let wpPass = sessionStorage.getItem(getUserStorageKey('wp_pass', auth.userId)) || '';
+    const syncUserId = getSyncActiveUserId();
+    let wpUrl = sessionStorage.getItem(getUserStorageKey('wp_url', syncUserId)) || '';
+    let wpUser = sessionStorage.getItem(getUserStorageKey('wp_user', syncUserId)) || '';
+    let wpPass = sessionStorage.getItem(getUserStorageKey('wp_pass', syncUserId)) || '';
 
     if (!wpUrl || !wpUser || !wpPass) {
-      const cloudWp = await fetchWorkspaceData<{ url?: string; username?: string; appPassword?: string }>(
-        'wordpress_config',
-        auth.accessToken
-      );
-      if (cloudWp?.url && cloudWp?.username && cloudWp?.appPassword) {
-        wpUrl = cloudWp.url;
-        wpUser = cloudWp.username;
-        wpPass = cloudWp.appPassword;
-        sessionStorage.setItem(getUserStorageKey('wp_url', auth.userId), wpUrl);
-        sessionStorage.setItem(getUserStorageKey('wp_user', auth.userId), wpUser);
-        sessionStorage.setItem(getUserStorageKey('wp_pass', auth.userId), wpPass);
+      const savedCredsRaw = localStorage.getItem(getUserStorageKey('growthpilot_wp_credentials', syncUserId));
+      if (savedCredsRaw) {
+        try {
+          const parsed = JSON.parse(savedCredsRaw) as { url?: string; username?: string; password?: string };
+          wpUrl = parsed.url || '';
+          wpUser = parsed.username || '';
+          wpPass = parsed.password || '';
+        } catch {}
       }
     }
 
@@ -235,7 +248,6 @@ export default function ResultPage() {
         title: 'WordPress Not Connected',
         message: 'Connect your WordPress site URL, username, and Application Password before publishing articles directly.',
         severity: 'warning',
-        hint: 'Add your credentials in WordPress Integration to enable 1-click publishing.',
         actions: [
           { label: 'Configure WordPress', href: '/dashboard/wordpress', variant: 'primary' },
         ],

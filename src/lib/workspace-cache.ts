@@ -1,6 +1,7 @@
 'use client';
 
 import { getUserStorageKey } from './user-storage';
+import { fetchSystemConfig } from './admin-config';
 
 export type WorkspaceResourceKey =
   | 'articles'
@@ -10,7 +11,8 @@ export type WorkspaceResourceKey =
   | 'brand_profile'
   | 'marketing_assets'
   | 'content_schedule'
-  | 'website_audits';
+  | 'website_audits'
+  | 'wordpress_config';
 
 interface CacheEntry<T = unknown> {
   data: T;
@@ -274,5 +276,26 @@ export function prefetchUserWorkspace(userId: string | null, accessToken: string
         return json.data;
       },
     }),
+    fetchWithWorkspaceCache({
+      userId,
+      resource: 'wordpress_config',
+      fetcher: async () => {
+        const res = await fetch('/api/workspace?key=wordpress_config', { headers });
+        const json = await res.json();
+        if (!res.ok || !json.success || !json.data) throw new Error('skip');
+        const cfg = json.data as { url?: string; username?: string; appPassword?: string };
+        if (cfg.url && cfg.username && cfg.appPassword) {
+          sessionStorage.setItem(getUserStorageKey('wp_url', userId), cfg.url);
+          sessionStorage.setItem(getUserStorageKey('wp_user', userId), cfg.username);
+          sessionStorage.setItem(getUserStorageKey('wp_pass', userId), cfg.appPassword);
+          localStorage.setItem(
+            getUserStorageKey('growthpilot_wp_credentials', userId),
+            JSON.stringify({ url: cfg.url, username: cfg.username, password: cfg.appPassword })
+          );
+        }
+        return cfg;
+      },
+    }),
+    fetchSystemConfig(),
   ]);
 }

@@ -9,6 +9,7 @@ import {
   getUserStorageKey,
   saveWorkspaceData,
 } from '@/lib/user-storage';
+import { setCachedResource } from '@/lib/workspace-cache';
 
 export default function WordPressSettings() {
   const [url, setUrl] = useState('');
@@ -64,6 +65,7 @@ export default function WordPressSettings() {
       getUserStorageKey('growthpilot_wp_credentials', auth.userId),
       JSON.stringify({ url, username, password: appPassword })
     );
+    setCachedResource(auth.userId, 'wordpress_config', { url, username, appPassword });
     await saveWorkspaceData('wordpress_config', { url, username, appPassword }, auth.accessToken);
     setStatus('saved');
     setTimeout(() => setStatus('idle'), 3000);
